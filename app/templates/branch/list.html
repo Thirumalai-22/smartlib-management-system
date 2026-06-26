@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Library Branches{% endblock %}
+{% block page_title %}Our Branches{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  {% for branch in branches %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card h-100">
+      {% if branch.image_url %}
+      <img src="{{ branch.image_url }}" class="card-img-top" style="height: 200px; object-fit: cover;">
+      {% else %}
+      <div class="bg-light text-center py-5">
+        <i class="fa-solid fa-building fa-3x text-muted opacity-50"></i>
+      </div>
+      {% endif %}
+      <div class="card-body">
+        <h5 class="fw-bold text-primary mb-1">{{ branch.name }}</h5>
+        <p class="text-muted small mb-3"><i class="fa-solid fa-location-dot me-1"></i>{{ branch.address }}</p>
+        
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="small fw-semibold text-dark">Capacity</span>
+          <span class="badge bg-secondary-subtle text-secondary">{{ branch.capacity }}</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <span class="small fw-semibold text-dark">Contact</span>
+          <span class="small text-muted">{{ branch.contact_phone or 'N/A' }}</span>
+        </div>
+        
+        <div class="d-grid">
+          <a href="{{ url_for('branch.seat_booking', branch_id=branch.id) }}" class="btn btn-outline-primary">Book a Seat</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12 text-center py-5">
+    <i class="fa-solid fa-building fa-3x text-muted opacity-50 mb-3"></i>
+    <h5 class="text-muted">No branches available.</h5>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

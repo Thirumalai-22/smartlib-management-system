@@ -1,0 +1,334 @@
+{% extends 'base.html' %}
+{% block title %}Member Profile - {{ member.full_name }}{% endblock %}
+{% block page_title %}Member Profile{% endblock %}
+
+{% block extra_css %}
+<style>
+  .profile-header {
+    background: linear-gradient(135deg, var(--primary) 0%, #2a4070 100%);
+    color: white;
+    border-radius: var(--radius);
+    padding: 32px;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .profile-header::after {
+    content: '';
+    position: absolute;
+    right: -50px;
+    top: -50px;
+    width: 200px;
+    height: 200px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 50%;
+  }
+  .avatar-placeholder {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    font-weight: 700;
+    margin-right: 24px;
+  }
+  .qr-box {
+    background: white;
+    padding: 10px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+  .badge-item {
+    text-align: center;
+    padding: 16px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+  }
+  .badge-icon {
+    font-size: 32px;
+    margin-bottom: 8px;
+  }
+  .nav-pills .nav-link {
+    color: var(--text-primary);
+    font-weight: 500;
+    padding: 10px 20px;
+    border-radius: 30px;
+  }
+  .nav-pills .nav-link.active {
+    background: var(--primary);
+    color: white;
+  }
+  .history-item {
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .history-item:last-child {
+    border-bottom: none;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Profile Header -->
+<div class="profile-header d-flex flex-column flex-md-row align-items-md-center justify-content-between">
+  <div class="d-flex align-items-center mb-4 mb-md-0">
+    <img src="{{ member.avatar_url }}" alt="{{ member.full_name }}" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; margin-right: 24px; border: 2px solid var(--accent);" onerror="this.style.display='none'; document.getElementById('fallback-avatar').style.display='flex';">
+    <div id="fallback-avatar" class="avatar-placeholder" style="display: none;">
+      {{ member.full_name[0]|upper if member.full_name else 'M' }}
+    </div>
+    <div style="position:relative; z-index:1;">
+      <h3 class="mb-1 fw-bold">{{ member.full_name }}</h3>
+      <div class="d-flex align-items-center gap-3 opacity-75" style="font-size: 14px;">
+        <span><i class="fa-solid fa-id-card me-1"></i> {{ member.member_code }}</span>
+        <span><i class="fa-solid fa-envelope me-1"></i> {{ member.email }}</span>
+        <span><i class="fa-solid fa-circle-check me-1"></i> {{ member.status|title }}</span>
+      </div>
+      {% if current_user.is_admin or current_user.id == member.id %}
+      <a href="{{ url_for('members.edit_member', member_id=member.id) }}" class="btn btn-sm btn-outline-light mt-3" style="border-radius: 20px;">
+        <i class="fa-solid fa-pen text-accent me-1"></i> Edit Profile
+      </a>
+      {% endif %}
+    </div>
+  </div>
+  
+  <div class="d-flex align-items-center gap-4" style="position:relative; z-index:1;">
+    <div class="text-end d-none d-lg-block">
+      <div style="font-size: 12px; opacity: 0.8; text-transform: uppercase; letter-spacing: 1px;">Library Card</div>
+      <div style="font-size: 14px; font-weight: 600;">{{ member.role.name }}</div>
+      <a href="{{ url_for('members.download_card', member_id=member.id) }}" class="btn btn-sm btn-link text-white p-0 mt-1"><i class="fa-solid fa-download"></i> Download PDF</a>
+    </div>
+    {% if qr_data %}
+    <div class="qr-box">
+      <img src="{{ qr_data }}" alt="QR Code" style="width: 80px; height: 80px;">
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <!-- Tabs -->
+    <ul class="nav nav-pills mb-4" id="profileTabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#active-loans" type="button">
+          Active Loans <span class="badge bg-primary ms-1 rounded-pill">{{ active_loans|length }}</span>
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#history" type="button">
+          History
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#fines" type="button">
+          Fines {% if total_fine > 0 %}<span class="badge bg-danger ms-1 rounded-pill">₹{{ "%.0f"|format(total_fine) }}</span>{% endif %}
+        </button>
+      </li>
+    </ul>
+    
+    <div class="tab-content card p-4">
+      <!-- Active Loans Tab -->
+      <div class="tab-pane fade show active" id="active-loans">
+        <h6 class="mb-4 text-primary"><i class="fa-solid fa-book-open me-2"></i>Currently Borrowed</h6>
+        {% if active_loans %}
+          <div class="table-responsive">
+            <table class="table table-hover align-middle">
+              <thead>
+                <tr>
+                  <th>Book</th>
+                  <th>Issued</th>
+                  <th>Due Date</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for loan in active_loans %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ loan.book.title }}</div>
+                    <div class="text-muted" style="font-size:12px;">{{ loan.book.book_code }}</div>
+                  </td>
+                  <td>{{ loan.issue_date.strftime('%d %b %Y') }}</td>
+                  <td>
+                    <span class="{% if loan.status == 'overdue' %}text-danger fw-bold{% endif %}">
+                      {{ loan.due_date.strftime('%d %b %Y') }}
+                    </span>
+                  </td>
+                  <td>
+                    {% if loan.status == 'overdue' %}
+                      <span class="badge bg-danger-subtle text-danger">Overdue</span>
+                    {% else %}
+                      <span class="badge bg-success-subtle text-success">Active</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="text-center py-4 text-muted">
+            <i class="fa-solid fa-check-circle fa-2x mb-2 text-success opacity-50"></i>
+            <p>No active loans.</p>
+          </div>
+        {% endif %}
+      </div>
+      
+      <!-- History Tab -->
+      <div class="tab-pane fade" id="history">
+        <h6 class="mb-4 text-primary"><i class="fa-solid fa-clock-rotate-left me-2"></i>Recent Activity</h6>
+        {% if loan_history %}
+          {% for loan in loan_history %}
+          <div class="history-item d-flex justify-content-between align-items-center">
+            <div>
+              <div class="fw-semibold">{{ loan.book.title }}</div>
+              <div class="text-muted" style="font-size:13px;">
+                Borrowed: {{ loan.issue_date.strftime('%d %b %Y') }}
+                {% if loan.return_date %}
+                &bull; Returned: {{ loan.return_date.strftime('%d %b %Y') }}
+                {% endif %}
+              </div>
+            </div>
+            <div>
+              {% if loan.status == 'returned' %}
+                <span class="badge bg-secondary-subtle text-secondary">Returned</span>
+              {% elif loan.status == 'active' %}
+                <span class="badge bg-success-subtle text-success">Active</span>
+              {% elif loan.status == 'overdue' %}
+                <span class="badge bg-danger-subtle text-danger">Overdue</span>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="text-center py-4 text-muted">
+            <p>No loan history found.</p>
+          </div>
+        {% endif %}
+      </div>
+      
+      <!-- Fines Tab -->
+      <div class="tab-pane fade" id="fines">
+        <h6 class="mb-4 text-danger"><i class="fa-solid fa-file-invoice-dollar me-2"></i>Outstanding Fines</h6>
+        {% if outstanding_fines %}
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Reason</th>
+                  <th>Amount</th>
+                  <th>Paid</th>
+                  <th>Balance</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for fine in outstanding_fines %}
+                <tr>
+                  <td>
+                    <div>{{ fine.reason }}</div>
+                    <div class="text-muted" style="font-size:12px;">{{ fine.created_at.strftime('%d %b %Y') }}</div>
+                  </td>
+                  <td>₹{{ "%.2f"|format(fine.amount_total) }}</td>
+                  <td>₹{{ "%.2f"|format(fine.amount_paid) }}</td>
+                  <td class="text-danger fw-bold">₹{{ "%.2f"|format(fine.amount_outstanding) }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th colspan="3" class="text-end">Total Outstanding:</th>
+                  <th class="text-danger fs-5">₹{{ "%.2f"|format(total_fine) }}</th>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        {% else %}
+          <div class="text-center py-4 text-muted">
+            <i class="fa-solid fa-face-smile fa-2x mb-2 text-success opacity-50"></i>
+            <p>No outstanding fines! Great job.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-lg-4">
+    <!-- Reading Goal Widget -->
+    <div class="card mb-4">
+      <div class="card-body">
+        <h6 class="text-primary mb-3"><i class="fa-solid fa-bullseye text-accent me-2"></i>Reading Goal {{ reading_goal.year if reading_goal else '' }}</h6>
+        {% if reading_goal %}
+          {% set progress = (reading_goal.books_completed / reading_goal.target_books * 100)|round|int if reading_goal.target_books > 0 else 0 %}
+          <div class="d-flex justify-content-between mb-2">
+            <span class="fw-bold">{{ reading_goal.books_completed }} / {{ reading_goal.target_books }}</span>
+            <span class="text-accent fw-bold">{{ progress }}%</span>
+          </div>
+          <div class="progress" style="height:8px;">
+            <div class="progress-bar" role="progressbar" style="width: {{ [progress, 100]|min }}%; background-color: var(--accent);"></div>
+          </div>
+          <p class="text-muted mt-3 mb-0" style="font-size:13px;">You have read {{ books_read_this_year }} books this year in total.</p>
+        {% else %}
+          <p class="text-muted" style="font-size:14px;">No reading goal set for this year.</p>
+        {% endif %}
+      </div>
+    </div>
+    
+    <!-- Badges Widget -->
+    <div class="card">
+      <div class="card-body">
+        <h6 class="text-primary mb-3"><i class="fa-solid fa-award text-accent me-2"></i>Achievements</h6>
+        {% if badges %}
+          <div class="d-flex flex-wrap gap-2">
+            {% for badge in badges %}
+              <div class="badge-item flex-fill">
+                <div class="badge-icon" title="{{ badge.badge_type }}">{{ badge.icon_url or '🏆' }}</div>
+                <div style="font-size:12px; font-weight:600;">{{ badge.badge_type|title }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted m-0" style="font-size:14px;">Complete reading goals to earn badges!</p>
+        {% endif %}
+      </div>
+    </div>
+    
+    <!-- Notification Preferences Widget -->
+    {% if current_user.id == member.id %}
+    <div class="card mt-4">
+      <div class="card-body">
+        <h6 class="text-primary mb-3"><i class="fa-solid fa-bell text-accent me-2"></i>Notification Preferences</h6>
+        <form action="{{ url_for('members.update_notification_preferences') }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          {% set prefs = member.notification_preferences or {'email': True, 'sms': True, 'whatsapp': False, 'in_app': True} %}
+          
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" id="pref_email" name="email" {% if prefs.get('email') %}checked{% endif %}>
+            <label class="form-check-label" for="pref_email"><i class="fa-solid fa-envelope me-2" style="width:16px"></i>Email</label>
+          </div>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" id="pref_sms" name="sms" {% if prefs.get('sms') %}checked{% endif %}>
+            <label class="form-check-label" for="pref_sms"><i class="fa-solid fa-comment-sms me-2" style="width:16px"></i>SMS</label>
+          </div>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" id="pref_whatsapp" name="whatsapp" {% if prefs.get('whatsapp') %}checked{% endif %}>
+            <label class="form-check-label" for="pref_whatsapp"><i class="fa-brands fa-whatsapp me-2" style="width:16px; color:#25D366"></i>WhatsApp</label>
+          </div>
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" id="pref_in_app" name="in_app" {% if prefs.get('in_app') %}checked{% endif %}>
+            <label class="form-check-label" for="pref_in_app"><i class="fa-solid fa-desktop me-2" style="width:16px"></i>In-App</label>
+          </div>
+          
+          <button type="submit" class="btn btn-sm btn-primary w-100">Save Preferences</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+    
+  </div>
+</div>
+{% endblock %}

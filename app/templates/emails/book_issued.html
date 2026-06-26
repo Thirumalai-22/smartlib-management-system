@@ -1,0 +1,14 @@
+{% extends "emails/base_email.html" %}
+{% block content %}
+<h2 style="color: #4caf50;">Book Issued Successfully</h2>
+<p>Dear <strong>{{ member.full_name }}</strong>,</p>
+<p>We are pleased to inform you that a book has been successfully issued to your account.</p>
+
+<div class="details-box" style="border-left-color: #4caf50;">
+    <p style="margin: 0 0 10px;"><strong>Book Title:</strong> {{ loan.book.title }}</p>
+    <p style="margin: 0 0 10px;"><strong>Issue Date:</strong> {{ loan.issue_date.strftime('%d-%b-%Y') }}</p>
+    <p style="margin: 0;"><strong>Due Date:</strong> {{ loan.due_date.strftime('%d-%b-%Y') }}</p>
+</div>
+
+<p>Enjoy your reading! Please ensure you return the book by the due date to avoid any late fees.</p>
+{% endblock %}

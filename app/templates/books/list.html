@@ -1,0 +1,483 @@
+{% extends 'base.html' %}
+{% block title %}Book Catalog{% endblock %}
+{% block page_title %}Book Catalog{% endblock %}
+
+{% block extra_css %}
+{# ── NEW: Shelf View Feature ── #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/shelf.css') }}"/>
+{% endblock %}
+
+{% block content %}
+{# ─────────────────────────────────────────────────────────
+   BOOK CATALOG — supports ?view=grid (default) and ?view=shelf
+   ───────────────────────────────────────────────────────── #}
+
+{# ── Header ── #}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h4 style="font-family:'Playfair Display',serif;color:var(--accent);">Book Catalog</h4>
+    <p class="text-muted" style="font-size:13px;">Showing {{ total }} books</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('voice.search_page') }}" class="btn-outline-sl">
+      <i class="fa-solid fa-microphone"></i> Voice Search
+    </a>
+    {% if not current_user.is_member %}
+    <a href="{{ url_for('books.add_book') }}" class="btn-primary-sl">
+      <i class="fa-solid fa-plus"></i> Add Book
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+{# ── Filter Bar ── #}
+<div class="card mb-4" style="border-radius:12px;">
+  <div class="card-body" style="padding:18px 20px;">
+    <form method="GET" id="filterForm">
+      {# Preserve view param through filter submissions #}
+      <input type="hidden" name="view" value="{{ view }}"/>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <div class="input-group">
+            <span class="input-group-text" style="background:var(--surface);border-color:var(--border);"><i class="fa-solid fa-search text-muted"></i></span>
+            <input type="text" name="q" value="{{ q }}" class="form-control"
+                   placeholder="Search title, author, ISBN…" id="searchInput"/>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <select name="category" class="form-control" onchange="this.form.submit()">
+            <option value="">All Categories</option>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}" {% if category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <select name="availability" class="form-control" onchange="this.form.submit()">
+            <option value="">All</option>
+            <option value="available" {% if availability == 'available' %}selected{% endif %}>Available</option>
+            <option value="unavailable" {% if availability == 'unavailable' %}selected{% endif %}>Borrowed</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <button type="submit" class="btn-primary-sl w-100">
+            <i class="fa-solid fa-filter"></i> Filter
+          </button>
+        </div>
+        {% if q or language_id or category_id or availability %}
+        <div class="col-md-1">
+          <a href="{{ url_for('books.list_books') }}" class="btn-outline-sl w-100" style="padding:9px;justify-content:center;">
+            <i class="fa-solid fa-xmark"></i>
+          </a>
+        </div>
+        {% endif %}
+      </div>
+    </form>
+
+    {# ── Language Pills ── #}
+    <div class="lang-pills mt-3">
+      <a href="{{ url_for('books.list_books', q=q, category=category_id, availability=availability, view=view) }}"
+         class="lang-pill {% if not language_id %}active{% endif %}">All</a>
+      {% for lang in languages %}
+      <a href="{{ url_for('books.list_books', q=q, language=lang.id, category=category_id, availability=availability, view=view) }}"
+         class="lang-pill {% if language_id == lang.id %}active{% endif %}">
+        {{ lang.name_native }} ({{ lang.name_english }})
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{# ── NEW: View Toggle Bar ────────────────────────────────── #}
+<div class="view-toggle-bar">
+  <a href="{{ url_for('books.list_books', q=q, language=language_id, category=category_id, availability=availability, view='grid') }}"
+     class="view-toggle-btn {% if view != 'shelf' %}active{% endif %}" id="gridViewBtn">
+    <i class="fa-solid fa-grip"></i> Grid View
+  </a>
+  <a href="{{ url_for('books.list_books', q=q, language=language_id, category=category_id, availability=availability, view='shelf') }}"
+     class="view-toggle-btn {% if view == 'shelf' %}active{% endif %}" id="shelfViewBtn">
+    <i class="fa-solid fa-book-bookmark"></i> 3D Shelf View
+  </a>
+  <a href="{{ url_for('books.galaxy') }}" class="view-toggle-btn" style="margin-left:auto;">
+    <i class="fa-solid fa-star"></i> Galaxy Map
+  </a>
+</div>
+
+{# ════════════════════════════════════════════════════════
+   SHELF VIEW — 3D Bookshelf
+   ════════════════════════════════════════════════════════ #}
+{% if view == 'shelf' and books.items %}
+
+{# ── Shelf sort bar ── #}
+<div class="shelf-sort-bar">
+  <span class="shelf-sort-label">Sort by:</span>
+  <button class="shelf-sort-btn active" data-sort="genre"        id="sortGenre">Genre</button>
+  <button class="shelf-sort-btn"        data-sort="title"        id="sortTitle">Title</button>
+  <button class="shelf-sort-btn"        data-sort="author"       id="sortAuthor">Author</button>
+  <button class="shelf-sort-btn"        data-sort="availability" id="sortAvail">Availability</button>
+</div>
+
+{# ── Genre Color Map for spine colors (data attribute) ── #}
+<div id="shelfColorMap" style="display:none;"
+  data-colors='{{ {
+    "science fiction": "#5B8DEF",
+    "history":         "#E8A04A",
+    "mystery":         "#B56EE0",
+    "nature":          "#4DC98A",
+    "philosophy":      "#E05C8A",
+    "technology":      "#5BC4C9",
+    "fiction":         "#EF8A5B",
+    "biography":       "#C9C45B"
+  } | tojson }}'
+></div>
+
+{# ── Build shelf data for JS rendering ── #}
+<div id="shelfDataStore" style="display:none;"
+  data-books='{{ shelf_books | tojson }}'
+></div>
+
+<div class="shelf-scene" id="shelfScene">
+  {# JS renders shelves here #}
+</div>
+
+{% elif view == 'shelf' and not books.items %}
+<div class="shelf-scene">
+  <div class="shelf-empty">
+    <i class="fa-solid fa-book-open"></i>
+    <p>No books match your current filters.</p>
+    <a href="{{ url_for('books.list_books', view='shelf') }}" class="view-toggle-btn" style="display:inline-flex;margin-top:12px;">
+      Clear Filters
+    </a>
+  </div>
+</div>
+
+{# ════════════════════════════════════════════════════════
+   GRID VIEW — original book card grid
+   ════════════════════════════════════════════════════════ #}
+{% elif books.items %}
+<div class="book-grid">
+  {% for book in books.items %}
+  <div class="book-card">
+    <a href="{{ url_for('books.book_detail', book_id=book.id) }}" style="text-decoration:none;">
+      <div style="position:relative;">
+        <img src="{{ book.cover_url }}" alt="{{ book.title }}" class="book-cover"
+             onerror="this.onerror=null;this.src='/static/img/book-placeholder.png'"/>
+        <div style="position:absolute;top:8px;right:8px;">
+          <span class="avail-badge badge-{{ book.availability_status }}">
+            {% if book.availability_status == 'available' %}
+              <i class="fa-solid fa-circle-check"></i> {{ book.copies_available }} Avail
+            {% elif book.availability_status == 'low' %}
+              <i class="fa-solid fa-triangle-exclamation"></i> 1 Left
+            {% else %}
+              <i class="fa-solid fa-circle-xmark"></i> Borrowed
+            {% endif %}
+          </span>
+        </div>
+      </div>
+      <div class="book-card-body">
+        <div class="book-title">{{ book.title | truncate_text(55) }}</div>
+        <div class="book-author">{{ book.author.name if book.author else '—' }}</div>
+        {% if book.language %}
+        <span class="badge-pill badge-primary">{{ book.language.name_native }}</span>
+        {% endif %}
+        {% if book.category %}
+        <span class="badge-pill badge-secondary">{{ book.category.name }}</span>
+        {% endif %}
+      </div>
+    </a>
+    <div style="padding:0 14px 14px;display:flex;gap:6px;">
+      {% if book.availability_status != 'unavailable' %}
+        {% if not current_user.is_member %}
+        <a href="{{ url_for('loans.issue_loan') }}?book_id={{ book.id }}" class="btn-primary-sl" style="flex:1;justify-content:center;padding:7px 10px;font-size:12px;">
+          Issue
+        </a>
+        {% else %}
+        <button class="btn-accent-sl" style="flex:1;justify-content:center;padding:7px 10px;font-size:12px;" onclick="window.location='{{ url_for('books.book_detail', book_id=book.id) }}'">
+          View
+        </button>
+        {% endif %}
+      {% else %}
+      <form action="{{ url_for('reservations.join_waitlist', book_id=book.id) }}" method="POST" style="flex:1;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <button type="submit" class="btn-outline-sl" style="width:100%;justify-content:center;padding:7px 10px;font-size:12px;">
+          <i class="fa-solid fa-hourglass"></i> Reserve
+        </button>
+      </form>
+      {% endif %}
+      <a href="{{ url_for('books.book_detail', book_id=book.id) }}" class="btn-outline-sl" style="padding:7px 10px;font-size:12px;">
+        <i class="fa-solid fa-eye"></i>
+      </a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{# ── Pagination ── #}
+{% if books.pages > 1 %}
+<div class="pagination mt-4">
+  {% if books.has_prev %}
+  <a href="{{ url_for('books.list_books', page=books.prev_num, q=q, language=language_id, category=category_id, availability=availability, view=view) }}" class="page-btn"><i class="fa-solid fa-chevron-left"></i></a>
+  {% endif %}
+  {% for p in books.iter_pages(left_edge=2, right_edge=2, left_current=2, right_current=2) %}
+    {% if p %}
+    <a href="{{ url_for('books.list_books', page=p, q=q, language=language_id, category=category_id, availability=availability, view=view) }}" class="page-btn {% if p == books.page %}active{% endif %}">{{ p }}</a>
+    {% else %}
+    <span class="page-btn" style="cursor:default;">…</span>
+    {% endif %}
+  {% endfor %}
+  {% if books.has_next %}
+  <a href="{{ url_for('books.list_books', page=books.next_num, q=q, language=language_id, category=category_id, availability=availability, view=view) }}" class="page-btn"><i class="fa-solid fa-chevron-right"></i></a>
+  {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon"><i class="fa-solid fa-book-open"></i></div>
+  <h5>No books found</h5>
+  <p>Try adjusting your search or filters to find what you're looking for.</p>
+  <a href="{{ url_for('books.list_books') }}" class="btn-primary-sl mt-3">
+    <i class="fa-solid fa-rotate-left"></i> Clear Filters
+  </a>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Original: Debounce search
+let st;
+$('#searchInput').on('input', function(){
+  clearTimeout(st);
+  st = setTimeout(() => $('#filterForm').submit(), 400);
+});
+</script>
+
+{# ── NEW: 3D Shelf View JavaScript ── #}
+{% if view == 'shelf' and books.items %}
+<script>
+(function() {
+  "use strict";
+
+  /* ── Genre Color Map ── */
+  const colorMapEl = document.getElementById('shelfColorMap');
+  const GENRE_COLORS = JSON.parse(colorMapEl.dataset.colors || '{}');
+
+  function genreColor(genre) {
+    if (!genre) return '#8A9BB5';
+    return GENRE_COLORS[genre.toLowerCase()] || '#8A9BB5';
+  }
+
+  /* ── Load data ── */
+  const raw = document.getElementById('shelfDataStore').dataset.books;
+  let allBooks = [];
+  try { allBooks = JSON.parse(raw); } catch(e) { allBooks = []; }
+
+  const BOOKS_PER_SHELF = 8;
+  let sortMode = 'genre';
+
+  /* ── Sort books ── */
+  function sortedBooks() {
+    const arr = [...allBooks];
+    if (sortMode === 'title')  return arr.sort((a,b) => (a.title||'').localeCompare(b.title||''));
+    if (sortMode === 'author') return arr.sort((a,b) => (a.author||'').localeCompare(b.author||''));
+    if (sortMode === 'availability') return arr.sort((a,b) => {
+      const order = {available:0,low:1,unavailable:2};
+      return (order[a.availability_status]||3) - (order[b.availability_status]||3);
+    });
+    /* genre (default) */
+    return arr.sort((a,b) => (a.category||'Zzz').localeCompare(b.category||'Zzz'));
+  }
+
+  /* ── Darken a hex color for spine gradient ── */
+  function darkenHex(hex, amount) {
+    let r = parseInt(hex.slice(1,3),16);
+    let g = parseInt(hex.slice(3,5),16);
+    let b = parseInt(hex.slice(5,7),16);
+    r = Math.max(0, r - amount);
+    g = Math.max(0, g - amount);
+    b = Math.max(0, b - amount);
+    return '#' + [r,g,b].map(v => v.toString(16).padStart(2,'0')).join('');
+  }
+
+  /* ── Render shelves ── */
+  function render() {
+    const scene   = document.getElementById('shelfScene');
+    const books   = sortedBooks();
+    const rows    = [];
+
+    if (sortMode === 'genre') {
+      const groups = {};
+      books.forEach(b => {
+        const cat = b.category || 'Uncategorized';
+        if (!groups[cat]) groups[cat] = [];
+        groups[cat].push(b);
+      });
+      Object.keys(groups).sort().forEach(cat => {
+        const catBooks = groups[cat];
+        for (let i = 0; i < catBooks.length; i += BOOKS_PER_SHELF) {
+          rows.push({
+            category: cat,
+            isNewCategory: i === 0,
+            books: catBooks.slice(i, i + BOOKS_PER_SHELF)
+          });
+        }
+      });
+    } else {
+      for (let i = 0; i < books.length; i += BOOKS_PER_SHELF) {
+        rows.push({
+          category: null,
+          isNewCategory: false,
+          books: books.slice(i, i + BOOKS_PER_SHELF)
+        });
+      }
+    }
+
+    scene.innerHTML = '';
+
+    rows.forEach((rowObj, ri) => {
+      const rowBooks = rowObj.books;
+      
+      /* Genre label (only in genre mode) */
+      if (sortMode === 'genre' && rowObj.isNewCategory) {
+        const label = document.createElement('div');
+        label.className = 'shelf-row-label';
+        label.textContent = rowObj.category.toUpperCase();
+        scene.appendChild(label);
+      }
+
+      const row = document.createElement('div');
+      row.className = 'shelf-row';
+
+      /* Books container */
+      const booksContainer = document.createElement('div');
+      booksContainer.className = 'shelf-books-container';
+
+      rowBooks.forEach(book => {
+        const col   = genreColor(book.category);
+        const dark  = darkenHex(col, 50);
+        const isAvail   = book.availability_status === 'available';
+        const isOverdue = book.availability_status === 'unavailable';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'book-wrap' + (isOverdue ? ' overdue' : '');
+        wrap.title = book.title;
+
+        /* Spine */
+        const spine = document.createElement('div');
+        spine.className = 'book-spine';
+
+        const face = document.createElement('div');
+        face.className = 'book-face-spine';
+        face.style.background = `linear-gradient(180deg, ${col} 0%, ${dark} 100%)`;
+
+        const title = document.createElement('div');
+        title.className = 'book-spine-title';
+        title.textContent = book.title || '—';
+        face.appendChild(title);
+        spine.appendChild(face);
+
+        /* Available dot */
+        if (isAvail) {
+          const dot = document.createElement('div');
+          dot.className = 'book-available-dot';
+          spine.appendChild(dot);
+        }
+
+        /* Front face (shown on click) */
+        const front = document.createElement('div');
+        front.className = 'book-front';
+
+        /* Genre badge color */
+        const badgeStyle = `background:${col}22;color:${col};border:0.5px solid ${col}55;`;
+
+        /* Status pill */
+        const st = book.availability_status;
+        const stClass = 'shelf-status-' + st;
+
+        front.innerHTML = `
+          <div class="book-front-title">${escapeHtml(book.title || '—')}</div>
+          <div class="book-front-author">${escapeHtml(book.author || 'Unknown')}</div>
+          <div class="book-front-badges">
+            ${book.category ? `<span class="book-front-badge" style="${badgeStyle}">${escapeHtml(book.category)}</span>` : ''}
+            <span class="book-front-badge ${stClass}">${st === 'available' ? 'Available' : st === 'low' ? 'Low Stock' : 'Borrowed'}</span>
+          </div>
+          <a href="/books/detail/${book.id}" class="book-front-link">
+            <i class="fa-solid fa-book-open me-1"></i> View
+          </a>
+        `;
+
+        wrap.appendChild(spine);
+        wrap.appendChild(front);
+
+        /* Toggle open on click */
+        wrap.addEventListener('click', function(e) {
+          /* If clicking the link, follow it */
+          if (e.target.closest('a')) return;
+          
+          /* Close all others on same row */
+          booksContainer.querySelectorAll('.book-wrap.open').forEach(el => {
+            if (el !== wrap) el.classList.remove('open', 'open-left');
+          });
+          
+          if (!wrap.classList.contains('open')) {
+            const rect = wrap.getBoundingClientRect();
+            const containerRect = scene.getBoundingClientRect();
+            if (rect.right + 160 > window.innerWidth || rect.right + 160 > containerRect.right) {
+              wrap.classList.add('open-left');
+            } else {
+              wrap.classList.remove('open-left');
+            }
+          } else {
+            wrap.classList.remove('open-left');
+          }
+          
+          wrap.classList.toggle('open');
+        });
+
+        /* Close when clicking outside */
+        document.addEventListener('click', function(e) {
+          if (!wrap.contains(e.target)) {
+            wrap.classList.remove('open', 'open-left');
+          }
+        });
+
+        booksContainer.appendChild(wrap);
+      });
+
+      /* Shelf plank */
+      const plank = document.createElement('div');
+      plank.className = 'shelf-plank';
+
+      row.appendChild(booksContainer);
+      row.appendChild(plank);
+      scene.appendChild(row);
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g,'&amp;')
+      .replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;');
+  }
+
+  /* ── Sort buttons ── */
+  document.querySelectorAll('.shelf-sort-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.shelf-sort-btn').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      sortMode = this.dataset.sort;
+      render();
+    });
+  });
+
+  /* ── Init ── */
+  render();
+})();
+</script>
+{% endif %}
+
+{% endblock %}

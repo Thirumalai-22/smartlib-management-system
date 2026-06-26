@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}Member Directory{% endblock %}
+{% block page_title %}Member Directory{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+    <h6 class="m-0 text-primary fw-bold"><i class="fa-solid fa-users me-2"></i>Library Members</h6>
+    <div class="d-flex flex-wrap gap-2">
+      <form method="GET" action="{{ url_for('members.list_members') }}" class="d-flex gap-2">
+        <input type="text" name="q" class="form-control form-control-sm" placeholder="Search members..." value="{{ q }}" style="width:200px;">
+        <select name="role" class="form-select form-select-sm" style="width:120px;">
+          <option value="">All Roles</option>
+          {% for role in roles %}
+          <option value="{{ role.name }}" {% if role_filter == role.name %}selected{% endif %}>{{ role.name }}</option>
+          {% endfor %}
+        </select>
+        <select name="status" class="form-select form-select-sm" style="width:120px;">
+          <option value="">All Status</option>
+          <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+          <option value="suspended" {% if status_filter == 'suspended' %}selected{% endif %}>Suspended</option>
+        </select>
+        <button class="btn btn-sm btn-outline-secondary" type="submit"><i class="fa-solid fa-search"></i></button>
+      </form>
+      <a href="{{ url_for('members.add_member') }}" class="btn btn-sm btn-primary"><i class="fa-solid fa-plus me-1"></i>Add Member</a>
+    </div>
+  </div>
+  
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle m-0">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-4">Member Name</th>
+            <th>Contact</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th class="text-end pe-4">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for member in members.items %}
+          <tr>
+            <td class="ps-4">
+              <div class="d-flex align-items-center gap-3">
+                <img src="{{ member.avatar_url }}" alt="{{ member.full_name }}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,&lt;svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'%23D4A853\'&gt;&lt;rect width=\'100%\' height=\'100%\' fill=\'%231B2B4B\'/&gt;&lt;path d=\'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z\'/&gt;&lt;/svg&gt;';">
+                <div>
+                  <div class="fw-bold text-primary">{{ member.full_name }}</div>
+                  <div class="text-muted" style="font-size:12px;">{{ member.member_code }}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div>{{ member.email }}</div>
+              <div class="text-muted" style="font-size:12px;">{{ member.phone or 'N/A' }}</div>
+            </td>
+            <td><span class="badge bg-secondary-subtle text-secondary">{{ member.role.name }}</span></td>
+            <td>
+              {% if member.status == 'active' %}
+                <span class="badge bg-success-subtle text-success">Active</span>
+              {% else %}
+                <span class="badge bg-danger-subtle text-danger">{{ member.status|title }}</span>
+              {% endif %}
+            </td>
+            <td class="text-end pe-4">
+              <a href="{{ url_for('members.member_profile', member_id=member.id) }}" class="btn btn-sm btn-outline-primary" title="View Profile"><i class="fa-solid fa-eye"></i></a>
+              <a href="{{ url_for('members.edit_member', member_id=member.id) }}" class="btn btn-sm btn-outline-secondary" title="Edit"><i class="fa-solid fa-pen"></i></a>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="5" class="text-center py-5">
+              <i class="fa-solid fa-users-slash fa-3x text-muted opacity-50 mb-3"></i>
+              <h6 class="text-muted">No members found.</h6>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

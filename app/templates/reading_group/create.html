@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Start a Reading Group{% endblock %}
+{% block page_title %}Start a Reading Group{% endblock %}
+
+{% block content %}
+<div class="card max-w-600 mx-auto">
+  <div class="card-header bg-white pt-4 px-4 border-0">
+    <h5 class="text-primary fw-bold m-0"><i class="fa-solid fa-users-viewfinder me-2"></i>Group Details</h5>
+  </div>
+  <div class="card-body p-4">
+    <form method="POST" action="{{ url_for('reading_group.create_group') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      
+      <div class="mb-3">
+        <label class="form-label">Group Name <span class="text-danger">*</span></label>
+        <input type="text" name="name" class="form-control" required placeholder="e.g., Sci-Fi Enthusiasts">
+      </div>
+      
+      <div class="mb-3">
+        <label class="form-label">Description</label>
+        <textarea name="description" class="form-control" rows="3" placeholder="What is this group about?"></textarea>
+      </div>
+      
+      <div class="mb-3">
+        <label class="form-label">Currently Reading (Optional)</label>
+        <select name="book_id" class="form-select">
+          <option value="">None yet</option>
+          {% for book in books %}
+          <option value="{{ book.id }}">{{ book.title }} by {{ book.author.name if book.author else 'Unknown' }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      
+      <div class="mb-4">
+        <label class="form-label">Max Members</label>
+        <input type="number" name="max_members" class="form-control" value="20" min="2" max="100">
+      </div>
+      
+      <div class="d-grid gap-2">
+        <button type="submit" class="btn btn-primary">Create Group</button>
+        <a href="{{ url_for('reading_group.list_groups') }}" class="btn btn-light">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

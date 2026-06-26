@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Suggest a Book{% endblock %}
+{% block page_title %}Suggest a Book{% endblock %}
+
+{% block content %}
+<div class="card max-w-600 mx-auto">
+  <div class="card-header bg-white pt-4 px-4 border-0">
+    <h5 class="text-primary fw-bold m-0"><i class="fa-solid fa-book-medical me-2"></i>New Book Request</h5>
+  </div>
+  <div class="card-body p-4">
+    <form method="POST" action="{{ url_for('procurement.submit_request') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      
+      <div class="mb-3">
+        <label class="form-label">Book Title <span class="text-danger">*</span></label>
+        <input type="text" name="title" class="form-control" required placeholder="Full title of the book">
+      </div>
+      
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label class="form-label">Author</label>
+          <input type="text" name="author" class="form-control" placeholder="Name of author">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">ISBN / Link</label>
+          <input type="text" name="isbn_hint" class="form-control" placeholder="ISBN or Amazon link">
+        </div>
+      </div>
+      
+      <div class="mb-4">
+        <label class="form-label">Why should we add this book?</label>
+        <textarea name="reason" class="form-control" rows="3" placeholder="Help us understand why this would be a great addition to the library..."></textarea>
+      </div>
+      
+      <div class="d-grid gap-2">
+        <button type="submit" class="btn btn-primary">Submit Request</button>
+        <a href="{{ url_for('procurement.list_requests') }}" class="btn btn-light">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

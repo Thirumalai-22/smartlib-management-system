@@ -1,0 +1,449 @@
+/* ═══════════════════════════════════════════════════════
+   shelf.css — 3D Bookshelf View Styles
+   NEW FILE — SmartLib Visual Feature #2
+   ═══════════════════════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Inter:wght@400;500;600&display=swap');
+
+/* ── Shelf Mode Toggle Bar ──────────────────────────── */
+.view-toggle-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.view-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-family: 'Inter', sans-serif;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  border: 1px solid var(--border, rgba(255,255,255,0.12));
+  background: var(--surface, rgba(255,255,255,0.05));
+  color: var(--text-primary, #f0e8ff);
+}
+
+.view-toggle-btn.active,
+.view-toggle-btn:hover {
+  background: #7F77DD;
+  border-color: #7F77DD;
+  color: #fff;
+  text-decoration: none;
+}
+
+/* ── Shelf Scene Wrapper ────────────────────────────── */
+.shelf-scene {
+  background: #1a1008;
+  border-radius: 16px;
+  padding: 32px 24px;
+  overflow: visible;
+  min-height: 300px;
+}
+
+/* ── Filter/Sort Bar (inside shelf mode) ────────────── */
+.shelf-sort-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+}
+
+.shelf-sort-label {
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.shelf-sort-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  color: rgba(255, 255, 255, 0.65);
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  padding: 5px 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.shelf-sort-btn:hover,
+.shelf-sort-btn.active {
+  background: rgba(127, 119, 221, 0.25);
+  border-color: rgba(127, 119, 221, 0.5);
+  color: #f0e8ff;
+}
+
+/* ── Shelf Row ──────────────────────────────────────── */
+.shelf-row {
+  margin-bottom: 60px;
+  position: relative;
+  z-index: 1;
+}
+
+/* Elevate the active row so it stacks on top of neighboring rows/shelves */
+.shelf-row:has(.book-wrap.open) {
+  z-index: 9999 !important;
+}
+
+.shelf-row:has(.book-wrap:hover) {
+  z-index: 9998;
+}
+
+.shelf-books-container {
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  padding: 16px 16px 0;
+  perspective: 800px;
+  position: relative;
+  z-index: 2; /* Books container stacks above the shelf's own wood plank */
+}
+
+/* Wood shelf plank */
+.shelf-plank {
+  width: 100%;
+  height: 22px;
+  background: linear-gradient(
+    180deg,
+    #a07848 0%,
+    #8B6340 30%,
+    #7a5530 60%,
+    #6B4A28 100%
+  );
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4),
+              0 2px 4px rgba(0, 0, 0, 0.6),
+              inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  position: relative;
+  z-index: 1; /* Wood plank underneath the books container */
+}
+
+.shelf-plank::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.shelf-plank::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: linear-gradient(180deg, #5a3e20, #4a3010);
+  border-radius: 0 0 4px 4px;
+}
+
+/* ── Book Wrapper (3D perspective container) ─────────── */
+.book-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  z-index: 1;
+  transition: z-index 0.2s ease;
+}
+
+.book-wrap:hover {
+  z-index: 98;
+}
+
+.book-wrap.open {
+  z-index: 999 !important;
+}
+
+/* ── Book Spine ─────────────────────────────────────── */
+.book-spine {
+  width: 36px;
+  height: 140px;
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  transition: transform 0.25s ease, translate 0.25s ease;
+  transform-origin: left center;
+}
+
+/* Hover: pull forward */
+.book-wrap:hover .book-spine {
+  transform: translateZ(30px) translateY(-8px);
+  z-index: 10;
+}
+
+/* Clicked/open: flip */
+.book-wrap.open .book-spine {
+  transform: rotateY(-35deg) translateY(-8px);
+  z-index: 20;
+}
+
+/* Front face (spine visible) */
+.book-face-spine {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px 6px 6px 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: 2px 0 6px rgba(0,0,0,0.4),
+              inset -2px 0 4px rgba(0,0,0,0.2);
+}
+
+/* Book title rotated on spine */
+.book-spine-title {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  transform: rotate(180deg);
+  font-family: 'Inter', sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-height: 120px;
+  padding: 0 3px;
+  line-height: 1;
+  letter-spacing: 0.3px;
+}
+
+/* Spine edge (3D depth illusion) */
+.book-spine::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -4px;
+  width: 4px;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 2px 0 0 2px;
+  transform: rotateY(-90deg);
+  transform-origin: right center;
+}
+
+/* ── Book Front Face (shown on click) ───────────────── */
+.book-front {
+  position: absolute;
+  top: 0;
+  left: 36px;
+  width: 140px;
+  min-height: 190px;
+  background: rgba(10, 12, 24, 0.95);
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 0 10px 10px 0;
+  padding: 14px 12px;
+  z-index: 30;
+  display: none;
+  box-shadow: 8px 8px 24px rgba(0, 0, 0, 0.7);
+  font-family: 'Inter', sans-serif;
+}
+
+.book-wrap.open .book-front {
+  display: block;
+  animation: frontFadeIn 0.25s ease;
+}
+
+.book-wrap.open-left .book-front {
+  left: auto;
+  right: 36px;
+  border-radius: 10px 0 0 10px;
+  box-shadow: -8px 8px 24px rgba(0, 0, 0, 0.7);
+}
+
+@keyframes frontFadeIn {
+  from { opacity: 0; transform: translateX(-10px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.book-front-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #f0e8ff;
+  line-height: 1.3;
+  margin-bottom: 6px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.book-front-author {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.55);
+  margin-bottom: 10px;
+}
+
+.book-front-badges {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+
+.book-front-badge {
+  display: inline-block;
+  font-size: 9px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  width: fit-content;
+}
+
+.book-front-link {
+  display: block;
+  text-align: center;
+  background: #7F77DD;
+  color: #fff;
+  border-radius: 6px;
+  padding: 6px 0;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+
+.book-front-link:hover {
+  background: #6a62c8;
+  color: #fff;
+  text-decoration: none;
+}
+
+/* ── Status Indicators ──────────────────────────────── */
+
+/* Green dot on top of available books */
+.book-available-dot {
+  position: absolute;
+  top: -4px;
+  right: 50%;
+  transform: translateX(50%);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4DC98A;
+  box-shadow: 0 0 6px rgba(77, 201, 138, 0.7);
+}
+
+/* Red glow for overdue */
+.book-wrap.overdue .book-face-spine {
+  box-shadow: 0 0 12px rgba(229, 77, 77, 0.7),
+              2px 0 6px rgba(0,0,0,0.4),
+              inset -2px 0 4px rgba(0,0,0,0.2);
+}
+
+/* ── Status badge colors ────────────────────────────── */
+.shelf-status-available {
+  background: rgba(77, 201, 138, 0.2);
+  color: #4DC98A;
+  border: 0.5px solid rgba(77, 201, 138, 0.35);
+}
+
+.shelf-status-low {
+  background: rgba(232, 160, 74, 0.2);
+  color: #E8A04A;
+  border: 0.5px solid rgba(232, 160, 74, 0.35);
+}
+
+.shelf-status-unavailable {
+  background: rgba(229, 77, 77, 0.2);
+  color: #e54d4d;
+  border: 0.5px solid rgba(229, 77, 77, 0.35);
+}
+
+/* ── Row Label (genre heading) ──────────────────────── */
+.shelf-row-label {
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: rgba(255, 255, 255, 0.35);
+  margin-bottom: 12px;
+  padding-left: 16px;
+}
+
+/* ── Empty shelf state ──────────────────────────────── */
+.shelf-empty {
+  text-align: center;
+  padding: 60px 20px;
+  color: rgba(255, 255, 255, 0.3);
+  font-family: 'Inter', sans-serif;
+}
+
+.shelf-empty i {
+  font-size: 48px;
+  margin-bottom: 16px;
+  display: block;
+  opacity: 0.3;
+}
+
+/* ── Responsive ─────────────────────────────────────── */
+@media (max-width: 768px) {
+  .book-spine {
+    width: 28px;
+    height: 110px;
+  }
+
+  .book-spine-title {
+    font-size: 8px;
+    max-height: 90px;
+  }
+
+  .book-front {
+    width: 110px;
+  }
+}
+
+/* ── LIGHT MODE OVERRIDES ── */
+[data-theme="light"] .shelf-sort-label {
+  color: var(--text-primary) !important;
+}
+
+[data-theme="light"] .shelf-sort-btn {
+  background: rgba(0, 0, 0, 0.04) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text-muted) !important;
+}
+
+[data-theme="light"] .shelf-sort-btn:hover,
+[data-theme="light"] .shelf-sort-btn.active {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #fff !important;
+}
+
+[data-theme="light"] .shelf-row-label {
+  color: var(--text-muted) !important;
+}
+
+[data-theme="light"] .view-toggle-btn {
+  background: var(--surface) !important;
+  border-color: var(--border) !important;
+  color: var(--text-primary) !important;
+}
+
+[data-theme="light"] .view-toggle-btn.active,
+[data-theme="light"] .view-toggle-btn:hover {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #fff !important;
+}
+

@@ -1,0 +1,14 @@
+{% extends "emails/base_email.html" %}
+{% block content %}
+<h2 style="color: #f57c00;">Fine Generated</h2>
+<p>Dear <strong>{{ member.full_name }}</strong>,</p>
+<p>A fine has been generated on your account due to an overdue book.</p>
+
+<div class="details-box" style="border-left-color: #f57c00;">
+    <p style="margin: 0 0 10px;"><strong>Book Title:</strong> {{ fine.loan.book.title }}</p>
+    <p style="margin: 0 0 10px;"><strong>Overdue Days:</strong> {{ fine.overdue_days }}</p>
+    <p style="margin: 0;"><strong>Total Fine Amount:</strong> ₹{{ fine.amount_total }}</p>
+</div>
+
+<p>Please clear your dues as soon as possible to maintain your borrowing privileges.</p>
+{% endblock %}

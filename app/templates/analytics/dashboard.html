@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Full Analytics{% endblock %}
+{% block page_title %}Analytics Dashboard{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+  <div class="card-header bg-white pb-0 border-0 pt-4 px-4">
+    <h5 class="text-primary fw-bold m-0"><i class="fa-solid fa-chart-line me-2"></i>Loan Activity (Monthly)</h5>
+  </div>
+  <div class="card-body p-4">
+    <div style="position: relative; height: 400px; width: 100%;">
+      <canvas id="loanChart"></canvas>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

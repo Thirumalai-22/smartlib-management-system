@@ -1,0 +1,12 @@
+{% extends "emails/base_email.html" %}
+{% block content %}
+<h2 style="color: #9c27b0;">Reserved Book Available</h2>
+<p>Dear <strong>{{ member.full_name }}</strong>,</p>
+<p>Great news! The book you reserved is now available for pickup at the library.</p>
+
+<div class="details-box" style="border-left-color: #9c27b0;">
+    <p style="margin: 0;"><strong>Book Title:</strong> {{ book.title }}</p>
+</div>
+
+<p>Please collect your book within 48 hours. After this period, the reservation will be automatically cancelled.</p>
+{% endblock %}

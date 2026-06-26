@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% block title %}Seat Booking{% endblock %}
+{% block page_title %}Reserve a Reading Seat{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="card mb-4">
+      <div class="card-header bg-white pt-4 px-4 border-0">
+        <h5 class="text-primary fw-bold m-0"><i class="fa-solid fa-calendar-check me-2"></i>Select Details</h5>
+      </div>
+      <div class="card-body p-4">
+        <form method="GET" action="{{ url_for('branch.seat_booking') }}" id="bookingForm">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Branch</label>
+            <select name="branch_id" class="form-select" onchange="document.getElementById('bookingForm').submit()">
+              <option value="">Select a branch...</option>
+              {% for b in branches %}
+              <option value="{{ b.id }}" {% if selected_branch and b.id == selected_branch.id %}selected{% endif %}>{{ b.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Date</label>
+            <input type="date" name="date" class="form-control" value="{{ booking_date }}" onchange="document.getElementById('bookingForm').submit()" min="{{ now().date().isoformat() if now else '' }}">
+          </div>
+        </form>
+      </div>
+    </div>
+    
+    {% if selected_branch %}
+    <div class="card">
+      <div class="card-body p-4">
+        <h6 class="fw-bold text-dark mb-3">Legend</h6>
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <div style="width: 20px; height: 20px; background: #2E7D5E; border-radius: 4px;"></div>
+          <small class="text-muted">Available</small>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <div style="width: 20px; height: 20px; background: #E8E4DC; border-radius: 4px;"></div>
+          <small class="text-muted">Booked / Unavailable</small>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+  
+  <div class="col-md-8">
+    <div class="card h-100">
+      <div class="card-header bg-white pt-4 px-4 border-0">
+        <h5 class="text-primary fw-bold m-0"><i class="fa-solid fa-chair me-2"></i>Seat Layout</h5>
+      </div>
+      <div class="card-body p-4 bg-light rounded m-3">
+        {% if selected_branch %}
+          <div class="d-flex flex-wrap gap-3 justify-content-center">
+            {% for seat_dict in seats_data %}
+            {% set seat = seat_dict.seat %}
+            {% set booked = seat_dict.is_booked %}
+            
+            {% if booked %}
+            <div class="p-3 text-center rounded" style="background: var(--border); width: 80px; opacity: 0.7; cursor: not-allowed;" title="Seat {{ seat.seat_number }} (Booked)">
+              <i class="fa-solid fa-chair fs-4 mb-2" style="color: #999;"></i>
+              <div class="fw-bold" style="font-size: 12px; color: #666;">{{ seat.seat_number }}</div>
+            </div>
+            {% else %}
+            <form method="POST" action="{{ url_for('branch.book_seat') }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="branch_id" value="{{ selected_branch.id }}">
+              <input type="hidden" name="seat_id" value="{{ seat.id }}">
+              <input type="hidden" name="booking_date" value="{{ booking_date }}">
+              
+              <button type="submit" class="p-3 text-center rounded border-0" style="background: #2E7D5E; color: white; width: 80px; transition: transform 0.2s; box-shadow: 0 4px 6px rgba(46, 125, 94, 0.2);" title="Book Seat {{ seat.seat_number }}" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'" onclick="return confirm('Confirm booking for Seat {{ seat.seat_number }}?');">
+                <i class="fa-solid fa-chair fs-4 mb-2"></i>
+                <div class="fw-bold" style="font-size: 12px;">{{ seat.seat_number }}</div>
+              </button>
+            </form>
+            {% endif %}
+            
+            {% else %}
+            <div class="text-center py-5 text-muted w-100">
+              <p>No seats configured for this branch.</p>
+            </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-center py-5 text-muted">
+            <i class="fa-solid fa-hand-pointer fa-3x opacity-50 mb-3"></i>
+            <h6>Please select a branch and date to view available seats.</h6>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

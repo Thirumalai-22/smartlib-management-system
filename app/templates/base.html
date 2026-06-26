@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" class="{% if request.endpoint %}{% if 'analytics' in request.endpoint or 'dashboard' in request.endpoint %}page-dashboard{% elif 'books' in request.endpoint and 'galaxy' not in request.endpoint %}page-catalog{% elif 'galaxy' in request.endpoint %}page-galaxy{% elif 'voice' in request.endpoint %}page-voice{% elif 'mood' in request.endpoint %}page-mood{% elif 'loans' in request.endpoint and 'history' not in request.endpoint %}page-loans{% elif 'history' in request.endpoint %}page-history{% elif 'reservations' in request.endpoint %}page-reservations{% elif 'reading_group' in request.endpoint or 'groups' in request.endpoint %}page-groups{% elif 'reading_goal' in request.endpoint or 'goals' in request.endpoint %}page-goals{% elif 'procurement' in request.endpoint %}page-requests{% endif %}{% endif %}">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>{% block title %}SmartLib{% endblock %} — SmartLib</title>
+  <meta name="description" content="{% block meta_desc %}SmartLib — A next-generation library experience built for the Indian reader.{% endblock %}"/>
+  <!-- Bootstrap 5 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
+  <!-- Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <!-- NEW: Google Fonts — Playfair Display + Inter (design system) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <!-- Custom -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+<div class="app-wrapper">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+  <!-- ── SIDEBAR ──────────────────────────────────────── -->
+  <nav class="sidebar" id="sidebar">
+    <a href="{{ url_for('analytics.dashboard') }}" class="sidebar-brand">
+      <div class="sidebar-logo">S</div>
+      <div class="sidebar-brand-text">
+        <span class="brand-name">SmartLib</span>
+        <span class="brand-tag">Library Management</span>
+      </div>
+    </a>
+
+    <div class="sidebar-search">
+      <i class="fa-solid fa-magnifying-glass search-icon"></i>
+      <input type="text" id="quickSearch" placeholder="Quick search…" autocomplete="off"/>
+    </div>
+
+    <div class="sidebar-nav">
+
+      {% if current_user.is_authenticated %}
+
+      <!-- Dashboard -->
+      <div class="nav-group-label">Overview</div>
+      <a href="{{ url_for('analytics.dashboard') }}" class="{% if request.endpoint == 'analytics.dashboard' %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-house"></i></span> Dashboard
+      </a>
+
+      {% if not current_user.is_member and not current_user.is_auditor %}
+      <a href="{{ url_for('analytics.full_analytics') }}" class="{% if request.endpoint == 'analytics.full_analytics' %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-chart-line"></i></span> Analytics
+      </a>
+      <a href="{{ url_for('smart_dashboard.dashboard') }}" class="{% if request.endpoint == 'smart_dashboard.dashboard' %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span> Smart Features
+      </a>
+      {% endif %}
+
+      <!-- Books -->
+      <div class="nav-group-label">Books</div>
+      <a href="{{ url_for('books.list_books') }}" class="{% if request.endpoint == 'books.list_books' %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-book"></i></span> Catalog
+      </a>
+      <!-- NEW: Galaxy Map link (Feature #1) -->
+      <a href="{{ url_for('books.galaxy') }}" class="{% if request.endpoint == 'books.galaxy' %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-star"></i></span> ✦ Galaxy Map
+      </a>
+      {% if not current_user.is_member %}
+      <a href="{{ url_for('books.add_book') }}">
+        <span class="nav-icon"><i class="fa-solid fa-plus"></i></span> Add Book
+      </a>
+      {% endif %}
+      <a href="{{ url_for('voice.search_page') }}" class="{% if 'voice' in request.endpoint %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-microphone"></i></span> Voice Search
+      </a>
+      <a href="{{ url_for('mood.matcher') }}" class="{% if 'mood' in request.endpoint %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-brain"></i></span> Mood Matcher
+      </a>
+
+      <!-- Members -->
+      {% if not current_user.is_auditor %}
+      <div class="nav-group-label">Members</div>
+      {% if not current_user.is_member %}
+      <a href="{{ url_for('members.list_members') }}" class="{% if request.endpoint == 'members.list_members' %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-users"></i></span> All Members
+      </a>
+      <a href="{{ url_for('members.add_member') }}">
+        <span class="nav-icon"><i class="fa-solid fa-user-plus"></i></span> Add Member
+      </a>
+      {% else %}
+      <a href="{{ url_for('members.member_profile', member_id=current_user.id) }}">
+        <span class="nav-icon"><i class="fa-solid fa-id-card"></i></span> My Profile
+      </a>
+      {% endif %}
+      {% endif %}
+
+      <!-- Loans -->
+      {% if not current_user.is_auditor %}
+      <div class="nav-group-label">Circulation</div>
+      {% if not current_user.is_member %}
+      <a href="{{ url_for('loans.issue_loan') }}" class="{% if request.endpoint == 'loans.issue_loan' %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-arrow-right-from-bracket"></i></span> Issue Book
+      </a>
+      {% endif %}
+      <a href="{{ url_for('loans.active_loans') }}" class="{% if request.endpoint == 'loans.active_loans' %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-book-open"></i></span>
+        {% if current_user.is_member %}My Loans{% else %}Active Loans{% endif %}
+      </a>
+      <a href="{{ url_for('loans.loan_history') }}" class="{% if request.endpoint == 'loans.loan_history' %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-clock-rotate-left"></i></span> History
+      </a>
+      <a href="{{ url_for('reservations.list_reservations') }}" class="{% if 'reservations' in request.endpoint %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-hourglass-half"></i></span> Reservations
+      </a>
+      {% if not current_user.is_member %}
+      <a href="{{ url_for('fines.list_fines') }}" class="{% if 'fines' in request.endpoint %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-indian-rupee-sign"></i></span> Fines
+      </a>
+      {% endif %}
+      {% endif %}
+
+      <!-- Community -->
+      {% if not current_user.is_auditor %}
+      <div class="nav-group-label">Community</div>
+      <a href="{{ url_for('reading_group.list_groups') }}" class="{% if 'reading_group' in request.endpoint %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-people-group"></i></span> Reading Groups
+      </a>
+      <a href="{{ url_for('reading_goal.tracker') }}" class="{% if 'reading_goal' in request.endpoint %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-trophy"></i></span> Reading Goal
+      </a>
+      <a href="{{ url_for('procurement.list_requests') }}" class="{% if 'procurement' in request.endpoint %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-cart-plus"></i></span> Book Requests
+      </a>
+      {% endif %}
+
+      <!-- Admin -->
+      {% if current_user.is_admin or current_user.is_librarian %}
+      <div class="nav-group-label">Branches</div>
+      <a href="{{ url_for('branch.list_branches') }}" class="{% if request.endpoint == 'branch.list_branches' %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-building-columns"></i></span> Branches
+      </a>
+      <a href="{{ url_for('branch.seat_booking') }}" class="{% if request.endpoint == 'branch.seat_booking' %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-chair"></i></span> Seat Booking
+      </a>
+      {% endif %}
+
+      {% if current_user.is_admin or current_user.is_auditor %}
+      <div class="nav-group-label">Audit</div>
+      <a href="{{ url_for('audit.audit_logs') }}" class="{% if 'audit' in request.endpoint %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-shield-halved"></i></span> Audit Logs
+      </a>
+      {% endif %}
+
+      {% endif %}{# end authenticated #}
+    </div>
+
+    {% if current_user.is_authenticated %}
+    <div class="sidebar-footer">
+      <div class="user-avatar">
+        <img src="{{ current_user.avatar_url }}" alt="{{ current_user.full_name }}" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,&lt;svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'%23D4A853\'&gt;&lt;rect width=\'100%\' height=\'100%\' fill=\'%231B2B4B\'/&gt;&lt;path d=\'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z\'/&gt;&lt;/svg&gt;';"/>
+      </div>
+      <div class="user-info">
+        <div class="user-name">{{ current_user.full_name }}</div>
+        <div class="user-role">{{ current_user.role.name if current_user.role else '' }}</div>
+      </div>
+      <a href="{{ url_for('auth.logout') }}" class="logout-btn" title="Logout">
+        <i class="fa-solid fa-right-from-bracket"></i>
+      </a>
+    </div>
+    {% endif %}
+  </nav>
+
+  <!-- ── MAIN ─────────────────────────────────────────── -->
+  <div class="main-content">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="breadcrumb-area">
+        <button class="btn-icon d-md-none me-2" id="sidebarToggle" style="background:none;border:none;font-size:20px;color:var(--accent)">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <span class="page-title">{% block page_title %}SmartLib{% endblock %}</span>
+      </div>
+      <div class="topbar-actions">
+        {% if current_user.is_authenticated %}
+        <!-- Notification Bell -->
+        <div class="notification-bell-wrapper" style="position:relative; display:inline-block; margin-right:8px;">
+          <button class="btn-icon" id="notifBellBtn" title="Notifications" style="position:relative;">
+            <i class="fa-solid fa-bell" id="notifBellIcon"></i>
+            <span class="notif-badge" id="notifBadge" style="display:none;position:absolute;top:-4px;right:-4px;background:linear-gradient(135deg,#ff0055,#ff4488);color:#fff;font-size:10px;font-weight:700;min-width:18px;height:18px;line-height:18px;border-radius:50%;text-align:center;padding:0 4px;box-shadow:0 0 8px rgba(255,0,85,0.5);animation:notifPulse 2s ease-in-out infinite;">0</span>
+          </button>
+          <!-- Notification Dropdown -->
+          <div class="notif-dropdown" id="notifDropdown" style="display:none;position:absolute;top:calc(100% + 8px);right:0;width:340px;max-height:420px;background:var(--card-bg,#1a1f35);border:1px solid var(--border,rgba(255,255,255,0.08));border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,0.5);z-index:9999;overflow:hidden;">
+            <div style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border,rgba(255,255,255,0.08));">
+              <span style="font-weight:600;font-size:14px;color:var(--text,#e8e8e8);">Notifications</span>
+              <button class="btn btn-sm" id="notifMarkAllRead" style="font-size:11px;color:var(--accent,#D4A853);background:none;border:none;cursor:pointer;">Mark all read</button>
+            </div>
+            <div id="notifDropdownList" style="max-height:300px;overflow-y:auto;padding:4px 0;">
+              <div style="padding:30px 16px;text-align:center;color:var(--muted,#888);font-size:13px;">No notifications</div>
+            </div>
+            <div style="padding:10px 16px;border-top:1px solid var(--border,rgba(255,255,255,0.08));text-align:center;">
+              <a href="/notifications/" style="font-size:12px;color:var(--accent,#D4A853);text-decoration:none;font-weight:500;">View All Notifications →</a>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+        <!-- Dark mode toggle -->
+        <button class="btn-icon" id="themeToggle" title="Toggle dark mode">
+          <i class="fa-solid fa-sun" id="themeIcon"></i>
+        </button>
+        {% if current_user.is_authenticated %}
+        <a href="{{ url_for('members.member_profile', member_id=current_user.id) }}" style="text-decoration:none">
+          <img src="{{ current_user.avatar_url }}" alt="" class="avatar-sm" style="border:2px solid var(--accent)" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,&lt;svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'%23D4A853\'&gt;&lt;rect width=\'100%\' height=\'100%\' fill=\'%231B2B4B\'/&gt;&lt;path d=\'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z\'/&gt;&lt;/svg&gt;';"/>
+        </a>
+        {% endif %}
+      </div>
+    </header>
+
+    <!-- Flash Messages (shown as SweetAlert2 toasts) -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <script id="flash-messages-data" type="application/json">
+        {{ messages | tojson }}
+      </script>
+      {% endif %}
+    {% endwith %}
+
+    <!-- Page Content -->
+    <main class="page-content" role="main">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block extra_js %}{% endblock %}
+<!-- Chatbot Widget -->
+<div id="chatbot-widget" style="position: fixed; bottom: 20px; right: 20px; z-index: 9999;">
+  <button id="chatbot-toggle" class="btn btn-primary rounded-circle shadow" style="width: 60px; height: 60px;">
+    <i class="fa-solid fa-robot fa-lg"></i>
+  </button>
+  <div id="chatbot-window" class="card shadow d-none" style="position: absolute; bottom: 70px; right: 0; width: 300px; height: 400px; display: flex; flex-direction: column;">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+      <h6 class="mb-0"><i class="fa-solid fa-robot"></i> SmartLib AI</h6>
+      <button id="chatbot-close" class="btn-close btn-close-white" aria-label="Close"></button>
+    </div>
+    <div id="chatbot-messages" class="card-body bg-light" style="flex: 1; overflow-y: auto; font-size: 14px;">
+      <div class="mb-2 text-start">
+        <span class="badge bg-secondary text-wrap text-start" style="padding: 10px; border-radius: 10px 10px 10px 0;">Hello! I am the SmartLib AI assistant. How can I help you?</span>
+      </div>
+    </div>
+    <div class="card-footer bg-white">
+      <div class="input-group">
+        <input type="text" id="chatbot-input" class="form-control form-control-sm" placeholder="Ask something...">
+        <button id="chatbot-send" class="btn btn-primary btn-sm"><i class="fa-solid fa-paper-plane"></i></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const toggleBtn = document.getElementById('chatbot-toggle');
+    const closeBtn = document.getElementById('chatbot-close');
+    const chatWindow = document.getElementById('chatbot-window');
+    const sendBtn = document.getElementById('chatbot-send');
+    const chatInput = document.getElementById('chatbot-input');
+    const chatMessages = document.getElementById('chatbot-messages');
+
+    if(toggleBtn) {
+        toggleBtn.addEventListener('click', () => chatWindow.classList.toggle('d-none'));
+        closeBtn.addEventListener('click', () => chatWindow.classList.add('d-none'));
+
+        const sendMessage = () => {
+            const message = chatInput.value.trim();
+            if (!message) return;
+
+            // User message
+            chatMessages.innerHTML += `<div class="mb-2 text-end"><span class="badge bg-primary text-wrap text-start" style="padding: 10px; border-radius: 10px 10px 0 10px;">${message}</span></div>`;
+            chatInput.value = '';
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            // Fetch AI response
+            fetch('{{ url_for("smart_dashboard.ask_chatbot") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('input[name="csrf_token"]').value
+                },
+                body: JSON.stringify({ message: message })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    chatMessages.innerHTML += `<div class="mb-2 text-start"><span class="badge bg-secondary text-wrap text-start" style="padding: 10px; border-radius: 10px 10px 10px 0;">${data.reply}</span></div>`;
+                } else {
+                    chatMessages.innerHTML += `<div class="mb-2 text-start"><span class="badge bg-danger text-wrap text-start" style="padding: 10px; border-radius: 10px 10px 10px 0;">Error reaching AI</span></div>`;
+                }
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            });
+        };
+
+        sendBtn.addEventListener('click', sendMessage);
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+    }
+});
+</script>
+
+<!-- Notification Bell JS -->
+<style>
+  @keyframes notifPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+  }
+  .notif-item { padding: 10px 16px; display: flex; gap: 10px; align-items: flex-start; cursor: pointer; transition: background 0.2s; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .notif-item:hover { background: rgba(255,255,255,0.04); }
+  .notif-item.unread { background: rgba(212,168,83,0.06); }
+  .notif-item .notif-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+  .notif-item .notif-icon.loan { background: rgba(99,102,241,0.15); color: #818cf8; }
+  .notif-item .notif-icon.fine { background: rgba(239,68,68,0.15); color: #f87171; }
+  .notif-item .notif-icon.reservation { background: rgba(34,197,94,0.15); color: #4ade80; }
+  .notif-item .notif-icon.system { background: rgba(212,168,83,0.15); color: #D4A853; }
+  .notif-item .notif-content { flex: 1; min-width: 0; }
+  .notif-item .notif-title { font-size: 12px; font-weight: 600; color: var(--text,#e8e8e8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .notif-item .notif-msg { font-size: 11px; color: var(--muted,#888); margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .notif-item .notif-time { font-size: 10px; color: var(--muted,#666); margin-top: 3px; }
+  .notif-item .unread-dot { width: 7px; height: 7px; border-radius: 50%; background: #D4A853; flex-shrink: 0; margin-top: 5px; }
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const bellBtn = document.getElementById('notifBellBtn');
+    const dropdown = document.getElementById('notifDropdown');
+    const badge = document.getElementById('notifBadge');
+    const listContainer = document.getElementById('notifDropdownList');
+    const markAllBtn = document.getElementById('notifMarkAllRead');
+    
+    if (!bellBtn) return;
+    
+    const csrfToken = document.querySelector('input[name="csrf_token"]')?.value || '';
+    
+    // Toggle dropdown
+    bellBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        const isVisible = dropdown.style.display !== 'none';
+        dropdown.style.display = isVisible ? 'none' : 'block';
+        if (!isVisible) loadLatestNotifications();
+    });
+    
+    // Close on click outside
+    document.addEventListener('click', function(e) {
+        if (!dropdown.contains(e.target) && e.target !== bellBtn) {
+            dropdown.style.display = 'none';
+        }
+    });
+    
+    // Mark all read
+    markAllBtn.addEventListener('click', function() {
+        fetch('/notifications/api/mark-all-read', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrfToken }
+        }).then(() => {
+            updateBadge(0);
+            loadLatestNotifications();
+        });
+    });
+    
+    function updateBadge(count) {
+        if (count > 0) {
+            badge.textContent = count > 99 ? '99+' : count;
+            badge.style.display = 'inline-block';
+        } else {
+            badge.style.display = 'none';
+        }
+    }
+    
+    function loadUnreadCount() {
+        fetch('/notifications/api/unread-count')
+            .then(r => r.json())
+            .then(data => { if (data.status === 'success') updateBadge(data.count); })
+            .catch(() => {});
+    }
+    
+    function loadLatestNotifications() {
+        fetch('/notifications/api/latest')
+            .then(r => r.json())
+            .then(data => {
+                if (data.status !== 'success' || !data.notifications.length) {
+                    listContainer.innerHTML = '<div style="padding:30px 16px;text-align:center;color:var(--muted,#888);font-size:13px;">No notifications yet</div>';
+                    return;
+                }
+                let html = '';
+                data.notifications.forEach(n => {
+                    const catClass = n.category || 'system';
+                    const unreadClass = n.is_read ? '' : ' unread';
+                    html += `
+                        <div class="notif-item${unreadClass}" onclick="window.location='${n.link || '/notifications/'}'">
+                            <div class="notif-icon ${catClass}"><i class="fa-solid ${n.icon || 'fa-bell'}"></i></div>
+                            <div class="notif-content">
+                                <div class="notif-title">${n.title}</div>
+                                <div class="notif-msg">${n.message}</div>
+                                <div class="notif-time">${n.created_at}</div>
+                            </div>
+                            ${!n.is_read ? '<div class="unread-dot"></div>' : ''}
+                        </div>
+                    `;
+                });
+                listContainer.innerHTML = html;
+            })
+            .catch(() => {});
+    }
+    
+    // Initial load + poll every 30s
+    loadUnreadCount();
+    setInterval(loadUnreadCount, 30000);
+});
+</script>
+
+</body>
+</html>

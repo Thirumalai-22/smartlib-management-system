@@ -1,0 +1,14 @@
+{% extends "emails/base_email.html" %}
+{% block content %}
+<h2 style="color: #d32f2f;">Overdue Book Alert</h2>
+<p>Dear <strong>{{ member.full_name }}</strong>,</p>
+<p>This is a formal notice that your borrowed book is currently overdue.</p>
+
+<div class="details-box" style="border-left-color: #d32f2f;">
+    <p style="margin: 0 0 10px;"><strong>Book Title:</strong> {{ loan.book.title }}</p>
+    <p style="margin: 0 0 10px;"><strong>Due Date:</strong> {{ loan.due_date.strftime('%d-%b-%Y') }}</p>
+    <p style="margin: 0 0 10px;"><strong>Days Overdue:</strong> {{ loan.days_overdue }} days</p>
+</div>
+
+<p>Please return the book immediately to avoid further accumulation of fines. Currently, a fine of ₹5 is added for every overdue day.</p>
+{% endblock %}

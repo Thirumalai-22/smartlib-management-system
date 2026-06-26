@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}Reading Goal Tracker{% endblock %}
+{% block page_title %}My Reading Goal{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-md-8">
+    <div class="card mb-4 h-100">
+      <div class="card-header bg-white pt-4 px-4 border-0">
+        <h5 class="text-primary fw-bold m-0"><i class="fa-solid fa-bullseye me-2"></i>{{ year }} Reading Goal</h5>
+      </div>
+      <div class="card-body p-4 text-center">
+        {% if goal %}
+          <div class="mb-4">
+            <h1 class="display-1 fw-bold text-primary">{{ goal.books_completed }}</h1>
+            <h5 class="text-muted">out of {{ goal.target_books }} books read</h5>
+          </div>
+          
+          {% set progress = (goal.books_completed / goal.target_books * 100) if goal.target_books > 0 else 0 %}
+          <div class="progress mb-3" style="height: 20px; border-radius: 10px; background-color: var(--border);">
+            <div class="progress-bar bg-success" role="progressbar" style="width: {{ progress }}%;" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100">
+              {{ "%.0f"|format(progress) }}%
+            </div>
+          </div>
+          
+          <button type="button" class="btn btn-outline-primary mt-3" data-bs-toggle="modal" data-bs-toggle="modal" data-bs-target="#editGoalModal">
+            Adjust Goal
+          </button>
+        {% else %}
+          <div class="py-5">
+            <i class="fa-solid fa-flag fa-3x text-muted opacity-50 mb-3"></i>
+            <h4 class="text-muted mb-3">No Goal Set for {{ year }}</h4>
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#editGoalModal">
+              Set Your Reading Goal
+            </button>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-header bg-white pt-4 px-4 border-0">
+        <h5 class="text-primary fw-bold m-0"><i class="fa-solid fa-award me-2"></i>My Badges</h5>
+      </div>
+      <div class="card-body p-4">
+        <div class="d-flex flex-wrap gap-3 justify-content-center">
+          {% for member_badge in badges %}
+          <div class="text-center" style="width: 80px;" title="{{ member_badge.badge.description }}">
+            <div style="width: 60px; height: 60px; background: var(--accent); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 8px;">
+              <i class="fa-solid fa-medal fa-2x"></i>
+            </div>
+            <div style="font-size: 11px; font-weight: 600; line-height: 1.2;">{{ member_badge.badge.name }}</div>
+          </div>
+          {% else %}
+          <div class="text-center text-muted py-4">
+            <p>No badges earned yet.</p>
+            <small>Keep reading to unlock badges!</small>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Goal Modal -->
+<div class="modal fade" id="editGoalModal" tabindex="-1">
+  <div class="modal-dialog modal-sm modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold text-primary">Set Target for {{ year }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('reading_goal.set_goal') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body py-0">
+          <label class="form-label">How many books do you want to read?</label>
+          <input type="number" name="target_books" class="form-control" min="1" max="365" value="{{ goal.target_books if goal else 12 }}" required>
+        </div>
+        <div class="modal-footer border-0">
+          <button type="submit" class="btn btn-primary w-100">Save Goal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

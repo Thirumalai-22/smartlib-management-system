@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+{% block title %}Issue Loan{% endblock %}
+{% block page_title %}Issue Book{% endblock %}
+
+{% block content %}
+<div style="max-width:700px;margin:0 auto;">
+  <div class="card">
+    <div class="card-header">
+      <h5><i class="fa-solid fa-arrow-right-from-bracket me-2 text-accent"></i>Issue Book to Member</h5>
+    </div>
+    <div class="card-body">
+      <form method="POST" action="{{ url_for('loans.issue_loan') }}" id="issueForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+        <!-- Member Lookup -->
+        <div class="form-group">
+          <label class="form-label">Member Code or Name *</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="fa-solid fa-user"></i></span>
+            <input type="text" id="memberSearch" class="form-control" placeholder="SL-2024-00001 or member name…" autocomplete="off"/>
+          </div>
+          <div id="memberSuggestions" style="background:var(--card-bg);border:1px solid var(--border);border-radius:8px;margin-top:4px;display:none;max-height:200px;overflow-y:auto;position:absolute;width:calc(100% - 56px);z-index:100;box-shadow:var(--shadow-md);"></div>
+          <input type="hidden" name="member_id" id="memberId"/>
+          <div id="memberInfo" style="display:none;margin-top:10px;padding:12px;background:rgba(27,43,75,.05);border-radius:8px;border:1px solid var(--border);">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <img id="memberAvatar" src="" alt="" style="width:40px;height:40px;border-radius:50%;"/>
+              <div>
+                <div id="memberName" style="font-weight:600;color:var(--text-primary);"></div>
+                <div id="memberCode" class="mono" style="font-size:12px;color:var(--text-muted);"></div>
+                <div id="memberFine" style="font-size:12px;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Book Lookup -->
+        <div class="form-group">
+          <label class="form-label">Book Title or ISBN *</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="fa-solid fa-book"></i></span>
+            <input type="text" id="bookSearch" class="form-control" placeholder="Search book title or scan ISBN…" autocomplete="off"/>
+          </div>
+          <div id="bookSuggestions" style="background:var(--card-bg);border:1px solid var(--border);border-radius:8px;margin-top:4px;display:none;max-height:200px;overflow-y:auto;position:absolute;width:calc(100% - 56px);z-index:100;box-shadow:var(--shadow-md);"></div>
+          <input type="hidden" name="book_id" id="bookId"/>
+          <div id="bookInfo" style="display:none;margin-top:10px;padding:12px;background:rgba(212,168,83,.06);border-radius:8px;border:1px solid rgba(212,168,83,.2);">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <img id="bookCover" src="" alt="" style="width:40px;height:55px;object-fit:cover;border-radius:4px;"/>
+              <div>
+                <div id="bookTitle" style="font-weight:600;color:var(--text-primary);"></div>
+                <div id="bookAuthor" style="font-size:12px;color:var(--text-muted);"></div>
+                <div id="bookAvail" style="font-size:12px;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="form-group">
+              <label class="form-label">Loan Duration (days)</label>
+              <input type="number" name="loan_days" class="form-control" value="14" min="1" max="30"/>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="form-group">
+              <label class="form-label">Notes (optional)</label>
+              <input type="text" name="notes" class="form-control" placeholder="Any special notes…"/>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex gap-3 mt-3">
+          <button type="submit" class="btn-primary-sl" id="issueBtn" disabled>
+            <i class="fa-solid fa-check"></i> Issue Book
+          </button>
+          <a href="{{ url_for('loans.active_loans') }}" class="btn-outline-sl">
+            <i class="fa-solid fa-xmark"></i> Cancel
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let memberSelected = false, bookSelected = false;
+
+{% if prefill_book %}
+bookSelected = true;
+$(function() {
+  $('#bookId').val('{{ prefill_book.id }}');
+  $('#bookSearch').val("{{ prefill_book.title | replace('\"', '\\\"') }}");
+  $('#bookCover').attr('src', '{{ prefill_book.cover_url }}');
+  $('#bookTitle').text("{{ prefill_book.title | replace('\"', '\\\"') }}");
+  $('#bookAuthor').text("{{ prefill_book.author.name if prefill_book.author else '' | replace('\"', '\\\"') }}");
+  $('#bookAvail').html('<span style="color:var(--success);">✅ {{ prefill_book.copies_available }} copies available</span>');
+  $('#bookInfo').show();
+  checkEnableSubmit();
+});
+{% endif %}
+
+// Member search
+let mt;
+$('#memberSearch').on('input', function(){
+  clearTimeout(mt);
+  const q = $(this).val().trim();
+  if (q.length < 2) { $('#memberSuggestions').hide(); return; }
+  mt = setTimeout(() => {
+    $.getJSON('/api/members/' + encodeURIComponent(q) + '/profile', function(res){
+      if(res.status === 'success'){
+        selectMember(res.data.member, res.data.outstanding_fines);
+      }
+    }).fail(() => {
+      $.getJSON('/api/books/search?q=' + encodeURIComponent(q), () => {});
+    });
+  }, 300);
+});
+
+function selectMember(m, fines) {
+  $('#memberId').val(m.id);
+  $('#memberSearch').val(m.full_name + ' (' + m.member_code + ')');
+  $('#memberAvatar').attr('src', m.avatar_url);
+  $('#memberName').text(m.full_name);
+  $('#memberCode').text(m.member_code);
+  $('#memberFine').html(fines > 0 
+    ? '<span style="color:var(--danger);">⚠ Outstanding fine: ₹' + fines.toFixed(2) + '</span>'
+    : '<span style="color:var(--success);">✓ No outstanding fines</span>');
+  $('#memberInfo').show();
+  $('#memberSuggestions').hide();
+  memberSelected = true;
+  checkEnableSubmit();
+}
+
+// Book search
+let bt;
+$('#bookSearch').on('input', function(){
+  clearTimeout(bt);
+  const q = $(this).val().trim();
+  if (q.length < 2) { $('#bookSuggestions').hide(); return; }
+  bt = setTimeout(() => {
+    $.getJSON('/api/books/search?q=' + encodeURIComponent(q), function(res){
+      if(res.status === 'success' && res.data.books.length){
+        const sug = $('#bookSuggestions').empty().show();
+        res.data.books.slice(0,6).forEach(b => {
+          const item = $('<div>').css({padding:'10px 14px',cursor:'pointer',borderBottom:'1px solid var(--border)',display:'flex',gap:'10px',alignItems:'center'});
+          const avail = b.copies_available > 0 ? '✅' : '❌';
+          item.html(`<img src="${b.cover_url}" style="width:30px;height:40px;object-fit:cover;border-radius:3px;"/>
+            <div><div style="font-weight:600;font-size:13px;">${b.title.substring(0,50)}</div>
+            <div style="font-size:11px;color:var(--text-muted);">${b.author || ''} ${avail} ${b.copies_available} avail</div></div>`);
+          item.on('click', () => selectBook(b));
+          sug.append(item);
+        });
+      }
+    });
+  }, 300);
+});
+
+function selectBook(b) {
+  $('#bookId').val(b.id);
+  $('#bookSearch').val(b.title);
+  $('#bookCover').attr('src', b.cover_url);
+  $('#bookTitle').text(b.title);
+  $('#bookAuthor').text(b.author || '');
+  $('#bookAvail').html(b.copies_available > 0
+    ? '<span style="color:var(--success);">✅ ' + b.copies_available + ' copies available</span>'
+    : '<span style="color:var(--danger);">❌ No copies available</span>');
+  $('#bookInfo').show();
+  $('#bookSuggestions').hide();
+  bookSelected = true;
+  if (b.copies_available === 0) bookSelected = false;
+  checkEnableSubmit();
+}
+
+function checkEnableSubmit() {
+  $('#issueBtn').prop('disabled', !(memberSelected && bookSelected));
+}
+</script>
+{% endblock %}

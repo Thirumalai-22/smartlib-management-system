@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}Edit Book{% endblock %}
+{% block page_title %}Edit Book{% endblock %}
+
+{% block content %}
+<div class="card max-w-800 mx-auto">
+  <div class="card-header bg-white pb-0 border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+    <h5 class="text-primary fw-bold m-0"><i class="fa-solid fa-pen me-2"></i>Edit Book Details</h5>
+    <form method="POST" action="{{ url_for('books.delete_book', book_id=book.id) }}" onsubmit="return confirm('Are you sure you want to remove this book?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash me-1"></i>Remove</button>
+    </form>
+  </div>
+  <div class="card-body p-4">
+    <form method="POST" action="{{ url_for('books.edit_book', book_id=book.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      
+      <div class="row g-3 mb-4">
+        <div class="col-md-8">
+          <label class="form-label">Book Title <span class="text-danger">*</span></label>
+          <input type="text" name="title" class="form-control" value="{{ book.title }}" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">ISBN</label>
+          <input type="text" name="isbn" class="form-control" value="{{ book.isbn or '' }}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Author Name <span class="text-danger">*</span></label>
+          <input type="text" name="author_name" class="form-control" value="{{ book.author.name if book.author else '' }}" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Publisher</label>
+          <input type="text" name="publisher" class="form-control" value="{{ book.publisher or '' }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Category</label>
+          <select name="category_id" class="form-select">
+            <option value="">Select Category...</option>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}" {% if book.category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Language</label>
+          <select name="language_id" class="form-select">
+            <option value="">Select Language...</option>
+            {% for lang in languages %}
+            <option value="{{ lang.id }}" {% if book.language_id == lang.id %}selected{% endif %}>{{ lang.name_english }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Total Copies</label>
+          <input type="number" name="copies_total" class="form-control" value="{{ book.copies_total }}" min="1" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Publication Year</label>
+          <input type="number" name="publication_year" class="form-control" value="{{ book.publication_year or '' }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Pages</label>
+          <input type="number" name="pages" class="form-control" value="{{ book.pages or '' }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Edition</label>
+          <input type="text" name="edition" class="form-control" value="{{ book.edition or '' }}">
+        </div>
+        <div class="col-12">
+          <label class="form-label">Cover Image URL</label>
+          <input type="url" name="cover_image_url" class="form-control" value="{{ book.cover_image_url or '' }}">
+        </div>
+        <div class="col-12">
+          <label class="form-label">Synopsis</label>
+          <textarea name="description" class="form-control" rows="4">{{ book.description or '' }}</textarea>
+        </div>
+      </div>
+      
+      <div class="d-flex justify-content-end gap-2 mt-4">
+        <a href="{{ url_for('books.book_detail', book_id=book.id) }}" class="btn btn-light">Cancel</a>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save me-1"></i> Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

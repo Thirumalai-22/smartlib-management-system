@@ -1,0 +1,470 @@
+/* ═══════════════════════════════════════════════════════
+   ambience.css — Ambient Reading Ambience Styles
+   NEW FILE — SmartLib Visual Feature #3
+   ═══════════════════════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Inter:wght@400;500;600&display=swap');
+
+/* ══════════════════════════════════════════════════════
+   GENRE AMBIENT KEYFRAMES
+   ══════════════════════════════════════════════════════ */
+
+/* Science Fiction → deep space blues and purples */
+@keyframes ambience-sci-fi {
+  0%   { background-color: #0a0e2a; }
+  50%  { background-color: #0d1f3c; }
+  100% { background-color: #1a0a2e; }
+}
+
+/* History → warm parchment ambers and sepia */
+@keyframes ambience-history {
+  0%   { background-color: #2a1f0a; }
+  50%  { background-color: #3d2e0f; }
+  100% { background-color: #1f1608; }
+}
+
+/* Nature → soft greens and earth tones */
+@keyframes ambience-nature {
+  0%   { background-color: #0a1f0e; }
+  50%  { background-color: #0f2d14; }
+  100% { background-color: #081a0b; }
+}
+
+/* Mystery → dark purples and smoky grays */
+@keyframes ambience-mystery {
+  0%   { background-color: #1a0a2a; }
+  50%  { background-color: #0f0820; }
+  100% { background-color: #240f38; }
+}
+
+/* Philosophy → deep midnight blues with gold accents */
+@keyframes ambience-philosophy {
+  0%   { background-color: #0a0f1f; }
+  50%  { background-color: #12183a; }
+  100% { background-color: #070b18; }
+}
+
+/* Technology → cool cyan and electric blue pulses */
+@keyframes ambience-technology {
+  0%   { background-color: #071a1f; }
+  50%  { background-color: #0a2530; }
+  100% { background-color: #04131a; }
+}
+
+/* Fiction → warm coral-midnight tones */
+@keyframes ambience-fiction {
+  0%   { background-color: #1f0e0a; }
+  50%  { background-color: #2e1a10; }
+  100% { background-color: #180a07; }
+}
+
+/* Biography → deep amber-gold tones */
+@keyframes ambience-biography {
+  0%   { background-color: #1a160a; }
+  50%  { background-color: #2e280e; }
+  100% { background-color: #120f06; }
+}
+
+/* Default / Other */
+@keyframes ambience-default {
+  0%   { background-color: #0f0f14; }
+  50%  { background-color: #141420; }
+  100% { background-color: #0a0a10; }
+}
+
+/* ══════════════════════════════════════════════════════
+   AMBIENT WRAPPER — applied to the detail page content
+   ══════════════════════════════════════════════════════ */
+
+.ambience-wrapper {
+  position: relative;
+  min-height: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: background-color 1s ease;
+  padding: 0;
+}
+
+/* Base state (off) */
+.ambience-wrapper.ambience-off {
+  animation: none !important;
+  background-color: transparent !important;
+}
+
+/* Active state for each genre class */
+.ambience-wrapper.ambience-on.genre-sci-fi {
+  animation: ambience-sci-fi 8s ease-in-out infinite alternate;
+}
+
+.ambience-wrapper.ambience-on.genre-history {
+  animation: ambience-history 8s ease-in-out infinite alternate;
+}
+
+.ambience-wrapper.ambience-on.genre-nature {
+  animation: ambience-nature 8s ease-in-out infinite alternate;
+}
+
+.ambience-wrapper.ambience-on.genre-mystery {
+  animation: ambience-mystery 8s ease-in-out infinite alternate;
+}
+
+.ambience-wrapper.ambience-on.genre-philosophy {
+  animation: ambience-philosophy 8s ease-in-out infinite alternate;
+}
+
+.ambience-wrapper.ambience-on.genre-technology {
+  animation: ambience-technology 8s ease-in-out infinite alternate;
+}
+
+.ambience-wrapper.ambience-on.genre-fiction {
+  animation: ambience-fiction 8s ease-in-out infinite alternate;
+}
+
+.ambience-wrapper.ambience-on.genre-biography {
+  animation: ambience-biography 8s ease-in-out infinite alternate;
+}
+
+.ambience-wrapper.ambience-on.genre-default {
+  animation: ambience-default 8s ease-in-out infinite alternate;
+}
+
+/* ══════════════════════════════════════════════════════
+   AMBIENCE TOGGLE BUTTON
+   ══════════════════════════════════════════════════════ */
+
+.ambience-toggle-wrap {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 100;
+}
+
+.ambience-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background: rgba(10, 12, 24, 0.75);
+  border: 0.5px solid rgba(255, 255, 255, 0.2);
+  border-radius: 20px;
+  color: rgba(255, 255, 255, 0.7);
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  backdrop-filter: blur(8px);
+  white-space: nowrap;
+}
+
+.ambience-toggle-btn:hover {
+  background: rgba(127, 119, 221, 0.3);
+  border-color: rgba(127, 119, 221, 0.5);
+  color: #f0e8ff;
+}
+
+.ambience-toggle-btn .amb-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4DC98A;
+  box-shadow: 0 0 5px rgba(77, 201, 138, 0.7);
+  transition: background 0.3s;
+}
+
+.ambience-toggle-btn.off .amb-dot {
+  background: rgba(255, 255, 255, 0.3);
+  box-shadow: none;
+}
+
+/* ══════════════════════════════════════════════════════
+   BOOK DETAIL CARD — frosted dark glass overlay
+   ══════════════════════════════════════════════════════ */
+
+.ambience-detail-card {
+  background: rgba(255, 255, 255, 0.07);
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  padding: 2rem;
+  margin: 0 auto;
+  max-width: 960px;
+  position: relative;
+  backdrop-filter: blur(6px);
+  transition: background 0.4s ease;
+}
+
+/* All primary text inside the card */
+.ambience-detail-card h2,
+.ambience-detail-card h4,
+.ambience-detail-card h5,
+.ambience-detail-card h6 {
+  color: #f0e8ff;
+  font-family: 'Playfair Display', serif;
+}
+
+.ambience-detail-card p,
+.ambience-detail-card span,
+.ambience-detail-card div {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.ambience-detail-card .ambience-title {
+  color: #f0e8ff;
+  font-family: 'Playfair Display', serif;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.3;
+  margin-bottom: 6px;
+}
+
+.ambience-detail-card .ambience-author {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 15px;
+  margin-bottom: 18px;
+  font-family: 'Inter', sans-serif;
+}
+
+/* Meta grid inside ambience card */
+.ambience-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.ambience-meta-item {
+  background: rgba(255, 255, 255, 0.05);
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 0.5px solid rgba(255, 255, 255, 0.1);
+}
+
+.ambience-meta-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.4);
+  margin-bottom: 4px;
+  font-weight: 600;
+  font-family: 'Inter', sans-serif;
+}
+
+.ambience-meta-value {
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.85);
+  font-family: 'Inter', sans-serif;
+}
+
+/* ══════════════════════════════════════════════════════
+   GENRE BADGE PILLS (colored by genre)
+   ══════════════════════════════════════════════════════ */
+
+.genre-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  padding: 4px 12px;
+  border-radius: 20px;
+}
+
+.genre-sci-fi    .genre-badge { background: rgba(91, 141, 239, 0.2); color: #5B8DEF; border: 0.5px solid rgba(91,141,239,0.35); }
+.genre-history   .genre-badge { background: rgba(232, 160, 74, 0.2); color: #E8A04A; border: 0.5px solid rgba(232,160,74,0.35); }
+.genre-mystery   .genre-badge { background: rgba(181, 110, 224, 0.2); color: #B56EE0; border: 0.5px solid rgba(181,110,224,0.35); }
+.genre-nature    .genre-badge { background: rgba(77, 201, 138, 0.2); color: #4DC98A; border: 0.5px solid rgba(77,201,138,0.35); }
+.genre-philosophy .genre-badge { background: rgba(224, 92, 138, 0.2); color: #E05C8A; border: 0.5px solid rgba(224,92,138,0.35); }
+.genre-technology .genre-badge { background: rgba(91, 196, 201, 0.2); color: #5BC4C9; border: 0.5px solid rgba(91,196,201,0.35); }
+.genre-fiction   .genre-badge { background: rgba(239, 138, 91, 0.2); color: #EF8A5B; border: 0.5px solid rgba(239,138,91,0.35); }
+.genre-biography .genre-badge { background: rgba(201, 196, 91, 0.2); color: #C9C45B; border: 0.5px solid rgba(201,196,91,0.35); }
+.genre-default   .genre-badge { background: rgba(138, 155, 181, 0.2); color: #8A9BB5; border: 0.5px solid rgba(138,155,181,0.35); }
+
+/* ══════════════════════════════════════════════════════
+   STATUS PILLS
+   ══════════════════════════════════════════════════════ */
+
+.ambience-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  padding: 5px 14px;
+  border-radius: 20px;
+}
+
+.ambience-status-pill.available {
+  background: rgba(77, 201, 138, 0.2);
+  color: #4DC98A;
+  border: 0.5px solid rgba(77, 201, 138, 0.35);
+}
+
+.ambience-status-pill.borrowed {
+  background: rgba(229, 77, 77, 0.2);
+  color: #e54d4d;
+  border: 0.5px solid rgba(229, 77, 77, 0.35);
+}
+
+.ambience-status-pill.low {
+  background: rgba(232, 160, 74, 0.2);
+  color: #E8A04A;
+  border: 0.5px solid rgba(232, 160, 74, 0.35);
+}
+
+/* Availability card in ambience mode */
+.ambience-avail-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 0.5px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 18px 20px;
+  margin: 16px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* Related books section */
+.ambience-related-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 18px;
+  font-weight: 600;
+  color: #f0e8ff;
+  margin-bottom: 16px;
+}
+
+/* Back button in ambience mode */
+.ambience-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: rgba(255, 255, 255, 0.5);
+  text-decoration: none;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  margin-bottom: 20px;
+  transition: color 0.2s;
+}
+
+.ambience-back-link:hover {
+  color: #f0e8ff;
+  text-decoration: none;
+}
+
+/* Book cover in ambience mode */
+.ambience-book-cover {
+  width: 100%;
+  max-width: 220px;
+  aspect-ratio: 2/3;
+  object-fit: cover;
+  border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  display: block;
+  margin: 0 auto;
+}
+
+/* Synopsis text */
+.ambience-synopsis {
+  color: rgba(255, 255, 255, 0.65);
+  font-family: 'Inter', sans-serif;
+  line-height: 1.8;
+  font-size: 14px;
+}
+
+/* ══════════════════════════════════════════════════════
+   RESPONSIVE
+   ══════════════════════════════════════════════════════ */
+
+@media (max-width: 768px) {
+  .ambience-detail-card {
+    padding: 1.25rem;
+  }
+
+  .ambience-meta-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ambience-detail-card .ambience-title {
+    font-size: 22px;
+  }
+}
+
+/* ── LIGHT THEME ADJUSTMENTS ── */
+[data-theme="light"] .ambience-detail-card {
+  background: rgba(255, 255, 255, 0.75) !important;
+  border: 1.5px solid var(--border) !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.04) !important;
+}
+
+[data-theme="light"] .ambience-detail-card h2,
+[data-theme="light"] .ambience-detail-card h4,
+[data-theme="light"] .ambience-detail-card h5,
+[data-theme="light"] .ambience-detail-card h6 {
+  color: var(--text-primary) !important;
+  text-shadow: none !important;
+}
+
+[data-theme="light"] .ambience-detail-card p,
+[data-theme="light"] .ambience-detail-card span,
+[data-theme="light"] .ambience-detail-card div {
+  color: var(--text-muted) !important;
+}
+
+[data-theme="light"] .ambience-detail-card .ambience-title {
+  color: var(--text-primary) !important;
+}
+
+[data-theme="light"] .ambience-detail-card .ambience-author {
+  color: var(--text-muted) !important;
+}
+
+[data-theme="light"] .ambience-avail-card {
+  background: rgba(0, 0, 0, 0.02) !important;
+  border: 1px solid var(--border) !important;
+}
+
+[data-theme="light"] .ambience-avail-card div {
+  color: var(--text-muted) !important;
+}
+
+[data-theme="light"] .ambience-avail-card span {
+  color: var(--text-primary) !important;
+}
+
+[data-theme="light"] .ambience-meta-item {
+  background: rgba(0, 0, 0, 0.01) !important;
+  border: 1px solid var(--border) !important;
+}
+
+[data-theme="light"] .ambience-meta-label {
+  color: var(--text-muted) !important;
+}
+
+[data-theme="light"] .ambience-meta-value {
+  color: var(--text-primary) !important;
+}
+
+[data-theme="light"] .ambience-synopsis {
+  color: var(--text-primary) !important;
+}
+
+[data-theme="light"] .ambience-back-link {
+  color: var(--accent) !important;
+}
+
+[data-theme="light"] .ambience-back-link:hover {
+  color: var(--accent-hover) !important;
+}
+
+[data-theme="light"] .ambience-related-title {
+  color: var(--text-primary) !important;
+}
+
+[data-theme="light"] .related-book .title {
+  color: var(--text-primary) !important;
+}
+

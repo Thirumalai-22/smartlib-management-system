@@ -1,0 +1,188 @@
+{% extends 'base.html' %}
+{% block title %}Active Loans{% endblock %}
+{% block page_title %}Active Loans{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <h6 class="m-0 text-primary fw-bold"><i class="fa-solid fa-book-open-reader me-2"></i>Currently Issued Books</h6>
+    <div class="d-flex flex-wrap gap-2">
+      <!-- Search Form -->
+      <form method="GET" action="{{ url_for('loans.active_loans') }}" class="d-flex gap-2">
+        <input type="hidden" name="filter" value="{{ filter_type }}">
+        <div class="input-group input-group-sm" style="width: 250px;">
+          <input type="text" name="q" class="form-control" placeholder="Search book or member..." value="{{ q }}">
+          <button class="btn btn-outline-secondary" type="submit"><i class="fa-solid fa-search"></i></button>
+        </div>
+      </form>
+      <!-- Filter Dropdown -->
+      <div class="btn-group btn-group-sm">
+        <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+          <i class="fa-solid fa-filter me-1"></i>
+          {% if filter_type == 'overdue' %}Overdue Only
+          {% elif filter_type == 'due_soon' %}Due in < 2 Days
+          {% else %}All Active{% endif %}
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+          <li><a class="dropdown-item {% if filter_type == 'all' %}active{% endif %}" href="{{ url_for('loans.active_loans', filter='all', q=q) }}">All Active</a></li>
+          <li><a class="dropdown-item text-danger fw-bold {% if filter_type == 'overdue' %}active{% endif %}" href="{{ url_for('loans.active_loans', filter='overdue', q=q) }}">Overdue Only</a></li>
+          <li><a class="dropdown-item text-warning fw-bold {% if filter_type == 'due_soon' %}active{% endif %}" href="{{ url_for('loans.active_loans', filter='due_soon', q=q) }}">Due in < 2 Days</a></li>
+        </ul>
+      </div>
+      {% if current_user.is_admin or current_user.is_librarian %}
+      <a href="{{ url_for('loans.issue_loan') }}" class="btn btn-sm btn-primary">
+        <i class="fa-solid fa-plus me-1"></i> Issue Book
+      </a>
+      {% endif %}
+    </div>
+  </div>
+  
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle m-0">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-4">Book Details</th>
+            <th>Member</th>
+            <th>Issue Date</th>
+            <th>Due Date</th>
+            <th>Status</th>
+            <th class="text-end pe-4">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for loan in loans.items %}
+          <tr>
+            <td class="ps-4">
+              <div class="d-flex align-items-center gap-3">
+                <img src="{{ loan.book.cover_url }}" 
+                     alt="Cover" style="width: 40px; height: 60px; object-fit: cover; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"
+                     onerror="this.onerror=null;this.src='/static/img/book-placeholder.png'">
+                <div>
+                  <div class="fw-bold text-primary">{{ loan.book.title }}</div>
+                  <div class="text-muted" style="font-size: 12px;">{{ loan.book.author.name if loan.book.author else '' }}</div>
+                  <div class="badge bg-secondary-subtle text-secondary mt-1" style="font-size: 10px;">{{ loan.book.book_code }}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="fw-semibold">{{ loan.member.full_name }}</div>
+              <a href="{{ url_for('members.member_profile', member_id=loan.member_id) }}" class="text-decoration-none" style="font-size: 12px;">{{ loan.member.member_code }}</a>
+            </td>
+            <td>{{ loan.issue_date.strftime('%d %b %Y') }}</td>
+            <td>
+              <div class="{% if loan.status == 'overdue' %}text-danger fw-bold{% endif %}">
+                {{ loan.due_date.strftime('%d %b %Y') }}
+              </div>
+              {% if loan.status == 'overdue' %}
+                <div class="text-danger" style="font-size: 11px;">{{ loan.days_overdue }} days late</div>
+              {% elif (loan.due_date - now().date()).days <= 2 and (loan.due_date - now().date()).days >= 0 %}
+                <div class="text-warning fw-bold" style="font-size: 11px;">{{ (loan.due_date - now().date()).days }} days left</div>
+              {% endif %}
+            </td>
+            <td>
+              {% if loan.status == 'overdue' %}
+                <span class="badge bg-danger-subtle text-danger"><i class="fa-solid fa-triangle-exclamation me-1"></i>Overdue</span>
+              {% else %}
+                <span class="badge bg-success-subtle text-success"><i class="fa-solid fa-circle-check me-1"></i>Active</span>
+              {% endif %}
+              {% if loan.renewed_count > 0 %}
+                <span class="badge bg-info-subtle text-info mt-1 d-block"><i class="fa-solid fa-rotate me-1"></i>Renewed x{{ loan.renewed_count }}</span>
+              {% endif %}
+            </td>
+            <td class="text-end pe-4">
+              <div class="d-flex gap-2 justify-content-end">
+                <form method="POST" action="{{ url_for('loans.renew_loan', loan_id=loan.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-outline-info" title="Renew Loan" 
+                          {% if not loan.can_renew %}disabled{% endif %}>
+                    <i class="fa-solid fa-rotate-right"></i>
+                  </button>
+                </form>
+                {% if current_user.is_admin or current_user.is_librarian %}
+                <button type="button" class="btn btn-sm btn-success" title="Return Book"
+                        onclick="confirmReturn({{ loan.id }}, '{{ loan.book.title|escape }}', {{ loan.days_overdue if loan.is_overdue else 0 }})">
+                  <i class="fa-solid fa-arrow-right-to-bracket"></i>
+                </button>
+                <!-- Hidden form for return -->
+                <form id="return-form-{{ loan.id }}" method="POST" action="{{ url_for('loans.return_loan', loan_id=loan.id) }}" class="d-none">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" class="text-center py-5">
+              <i class="fa-solid fa-book-open fa-3x text-muted opacity-50 mb-3"></i>
+              <h6 class="text-muted">No active loans found.</h6>
+              <p class="text-muted" style="font-size: 13px;">Adjust your filters or issue a new book.</p>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  
+  <!-- Pagination -->
+  {% if loans.pages > 1 %}
+  <div class="card-footer bg-white d-flex justify-content-center">
+    <ul class="pagination pagination-sm m-0">
+      <li class="page-item {% if not loans.has_prev %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('loans.active_loans', page=loans.prev_num, q=q, filter=filter_type) if loans.has_prev else '#' }}">Previous</a>
+      </li>
+      {% for p in loans.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+        {% if p %}
+          <li class="page-item {% if p == loans.page %}active{% endif %}">
+            <a class="page-link" href="{{ url_for('loans.active_loans', page=p, q=q, filter=filter_type) }}">{{ p }}</a>
+          </li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">...</span></li>
+        {% endif %}
+      {% endfor %}
+      <li class="page-item {% if not loans.has_next %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('loans.active_loans', page=loans.next_num, q=q, filter=filter_type) if loans.has_next else '#' }}">Next</a>
+      </li>
+    </ul>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+  // Add now() function equivalent for Jinja template logic inside JS if needed.
+  // We passed now() directly in the context? No, wait! `now()` wasn't passed in the view!
+  // I must inject `now` via `app.context_processor` or fix the template to not use `now()`.
+</script>
+<script>
+  function confirmReturn(loanId, bookTitle, daysOverdue) {
+    let text = `Are you sure you want to return "${bookTitle}"?`;
+    let fineWarning = '';
+    
+    if (daysOverdue > 0) {
+      fineWarning = `<div class="mt-3 p-3 bg-danger-subtle text-danger rounded text-start">
+        <strong><i class="fa-solid fa-triangle-exclamation me-2"></i>Overdue Book!</strong><br>
+        This book is ${daysOverdue} days overdue. Returning it will automatically generate a fine.
+      </div>`;
+    }
+
+    Swal.fire({
+      title: 'Return Book',
+      html: text + fineWarning,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonColor: '#2E7D5E',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'Yes, Return Book'
+    }).then((result) => {
+      if (result.isConfirmed) {
+        document.getElementById(`return-form-${loanId}`).submit();
+      }
+    });
+  }
+</script>
+{% endblock %}

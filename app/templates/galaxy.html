@@ -1,0 +1,542 @@
+{% extends 'base.html' %}
+{% block title %}Knowledge Galaxy Map{% endblock %}
+{% block page_title %}Knowledge Galaxy Map{% endblock %}
+
+{% block extra_css %}
+{# ── NEW: Galaxy Map Feature ── #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/galaxy.css') }}"/>
+<style>
+  /* Override main-content padding for full-bleed canvas */
+  .page-content {
+    padding: 0 !important;
+    overflow: hidden;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{# ─────────────────────────────────────────────────────────
+   KNOWLEDGE GALAXY MAP
+   Full-screen interactive star map of the book catalog.
+   Books = stars, Genres = colored nebula clusters.
+   ───────────────────────────────────────────────────────── #}
+
+{# Embed all book data as JSON for the JS renderer #}
+<div id="galaxyDataStore"
+     data-books="{{ books_json | tojson | forceescape }}"
+     style="display:none;"></div>
+
+<div class="galaxy-page">
+
+  {# ── Top Controls Bar ── #}
+  <div class="galaxy-controls">
+    <div class="galaxy-search-wrap">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" id="galaxySearch" placeholder="Search stars… title, author, genre" autocomplete="off"/>
+    </div>
+    <div class="galaxy-divider"></div>
+    <button class="galaxy-zoom-btn" id="galaxyZoomIn"  title="Zoom In">+</button>
+    <button class="galaxy-zoom-btn" id="galaxyZoomOut" title="Zoom Out">−</button>
+    <div class="galaxy-divider"></div>
+    <button id="galaxyResetBtn"><i class="fa-solid fa-crosshairs me-1"></i>Reset</button>
+  </div>
+
+  {# ── Canvas ── #}
+  <canvas id="galaxyCanvas"></canvas>
+
+  {# ── Tooltip ── #}
+  <div id="galaxyTooltip">
+    <div class="tt-title" id="ttTitle"></div>
+    <div class="tt-author" id="ttAuthor"></div>
+    <div class="tt-genre" id="ttGenre"></div>
+    <span class="tt-status" id="ttStatus"></span>
+  </div>
+
+  {# ── Bottom Info Panel ── #}
+  <div id="galaxyPanel">
+    <button class="panel-close" id="galaxyPanelClose" title="Close"><i class="fa-solid fa-xmark"></i></button>
+    <img id="panelCover" src="" alt="" class="panel-cover"
+         onerror="this.src='/static/img/book-placeholder.png'"/>
+    <div class="panel-info">
+      <div class="panel-title" id="panelTitle"></div>
+      <div class="panel-author" id="panelAuthor"></div>
+      <div class="panel-badges" id="panelBadges"></div>
+      <div class="panel-copies" id="panelCopies"></div>
+      <div class="panel-actions">
+        <a href="#" id="panelViewBtn" class="panel-btn-primary">
+          <i class="fa-solid fa-book-open"></i> View Details
+        </a>
+      </div>
+    </div>
+  </div>
+
+  {# ── Legend ── #}
+  <div class="galaxy-legend">
+    <div class="galaxy-legend-title">Genres</div>
+    <div class="galaxy-legend-item"><div class="galaxy-legend-dot" style="background:#5B8DEF;"></div> Science Fiction</div>
+    <div class="galaxy-legend-item"><div class="galaxy-legend-dot" style="background:#E8A04A;"></div> History</div>
+    <div class="galaxy-legend-item"><div class="galaxy-legend-dot" style="background:#B56EE0;"></div> Mystery</div>
+    <div class="galaxy-legend-item"><div class="galaxy-legend-dot" style="background:#4DC98A;"></div> Nature</div>
+    <div class="galaxy-legend-item"><div class="galaxy-legend-dot" style="background:#E05C8A;"></div> Philosophy</div>
+    <div class="galaxy-legend-item"><div class="galaxy-legend-dot" style="background:#5BC4C9;"></div> Technology</div>
+    <div class="galaxy-legend-item"><div class="galaxy-legend-dot" style="background:#EF8A5B;"></div> Fiction</div>
+    <div class="galaxy-legend-item"><div class="galaxy-legend-dot" style="background:#C9C45B;"></div> Biography</div>
+    <div class="galaxy-legend-item"><div class="galaxy-legend-dot" style="background:#8A9BB5;"></div> Other</div>
+  </div>
+
+</div>{# end .galaxy-page #}
+{% endblock %}
+
+{% block extra_js %}
+{# ─────────────────────────────────────────────────────────
+   NEW: Knowledge Galaxy Map — Vanilla JS Canvas Renderer
+   ───────────────────────────────────────────────────────── #}
+<script>
+(function () {
+  "use strict";
+
+  /* ── Genre Color Map ── */
+  const GENRE_COLORS = {
+    'science fiction': '#5B8DEF',
+    'history':         '#E8A04A',
+    'mystery':         '#B56EE0',
+    'nature':          '#4DC98A',
+    'philosophy':      '#E05C8A',
+    'technology':      '#5BC4C9',
+    'fiction':         '#EF8A5B',
+    'biography':       '#C9C45B',
+  };
+  function genreColor(genre) {
+    if (!genre) return '#8A9BB5';
+    return GENRE_COLORS[genre.toLowerCase()] || '#8A9BB5';
+  }
+
+  /* ── Load book data ── */
+  const raw = document.getElementById('galaxyDataStore').dataset.books;
+  let books = [];
+  try { books = JSON.parse(raw); } catch(e) { books = []; }
+
+  /* ── Canvas setup ── */
+  const canvas  = document.getElementById('galaxyCanvas');
+  const ctx     = canvas.getContext('2d');
+  const tooltip = document.getElementById('galaxyTooltip');
+  const panel   = document.getElementById('galaxyPanel');
+
+  /* ── State ── */
+  let offsetX = 0, offsetY = 0;
+  let scale   = 1;
+  let isDragging = false;
+  let dragStartX = 0, dragStartY = 0;
+  let stars   = [];          // computed star positions
+  let searchQuery = '';
+  let hoveredStar = null;
+  let pulsePhase  = 0;       // for pulsing animation
+
+  /* ── Resize canvas to fill container ── */
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width  = rect.width;
+    canvas.height = rect.height;
+    layoutStars();
+    draw();
+  }
+
+  /* ── Layout: place books into clusters by genre ── */
+  function layoutStars() {
+    if (!books.length) return;
+
+    /* Group by genre */
+    const groups = {};
+    books.forEach(b => {
+      const g = (b.category || 'Other').toLowerCase();
+      if (!groups[g]) groups[g] = [];
+      groups[g].push(b);
+    });
+
+    const genreList = Object.keys(groups);
+    const cx = canvas.width  / 2;
+    const cy = canvas.height / 2;
+    const clusterR = Math.min(canvas.width, canvas.height) * 0.38;
+
+    stars = [];
+    const angleStep = (Math.PI * 2) / genreList.length;
+
+    genreList.forEach((genre, gi) => {
+      const clusterAngle  = angleStep * gi - Math.PI / 2;
+      const clusterCenterX = cx + Math.cos(clusterAngle) * clusterR;
+      const clusterCenterY = cy + Math.sin(clusterAngle) * clusterR;
+
+      const booksInGroup = groups[genre];
+      const spread = Math.min(120, 28 + booksInGroup.length * 7);
+
+      booksInGroup.forEach((book, bi) => {
+        /* Distribute stars in a loose spiral inside each cluster */
+        const t = bi / Math.max(booksInGroup.length - 1, 1);
+        const angle = t * Math.PI * 4 + gi * 1.2;
+        const r     = (spread * 0.25) + (spread * 0.75 * t);
+        const jitter = (Math.random() - 0.5) * 14;
+
+        stars.push({
+          book,
+          x: clusterCenterX + Math.cos(angle) * r + jitter,
+          y: clusterCenterY + Math.sin(angle) * r + jitter,
+          genre,
+          color: genreColor(book.category),
+          radius: book.availability_status === 'unavailable' ? 3 : 4.5,
+          clusterX: clusterCenterX,
+          clusterY: clusterCenterY,
+          clusterLabel: book.category || 'Other',
+          pulseOffset: Math.random() * Math.PI * 2,
+        });
+      });
+    });
+  }
+
+  /* ── World-to-screen transform ── */
+  function wx(x) { return x * scale + offsetX; }
+  function wy(y) { return y * scale + offsetY; }
+  function sw(x, y) { return { sx: wx(x), sy: wy(y) }; }
+
+  /* ── Draw everything ── */
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    /* Background — deep space */
+    ctx.fillStyle = '#07080f';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    /* Background star-field (tiny fixed dots) */
+    drawStarfield();
+
+    /* Group by genre for cluster auras */
+    const groups = {};
+    stars.forEach(s => {
+      if (!groups[s.genre]) groups[s.genre] = [];
+      groups[s.genre].push(s);
+    });
+
+    /* Draw nebula auras per cluster */
+    Object.keys(groups).forEach(genre => {
+      const gs = groups[genre];
+      if (!gs.length) return;
+      const cx = gs[0].clusterX;
+      const cy = gs[0].clusterY;
+      const col = gs[0].color;
+      drawNebula(wx(cx), wy(cy), col, scale);
+    });
+
+    /* Draw author-beam connections (same author → thin line) */
+    drawAuthorBeams();
+
+    /* Draw cluster labels */
+    const drawnLabels = new Set();
+    stars.forEach(s => {
+      const lk = s.genre;
+      if (drawnLabels.has(lk)) return;
+      drawnLabels.add(lk);
+      drawClusterLabel(s);
+    });
+
+    /* Draw each star */
+    stars.forEach(s => drawStar(s));
+  }
+
+  function drawStarfield() {
+    /* 200 tiny background dots — fixed seed for consistency */
+    const seed = 42;
+    for (let i = 0; i < 200; i++) {
+      const rx = ((seed * (i * 127 + 13)) % canvas.width + canvas.width) % canvas.width;
+      const ry = ((seed * (i * 97 + 71)) % canvas.height + canvas.height) % canvas.height;
+      const sz = (i % 3 === 0) ? 0.8 : 0.4;
+      ctx.beginPath();
+      ctx.arc(rx, ry, sz, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${0.08 + (i % 5) * 0.03})`;
+      ctx.fill();
+    }
+  }
+
+  function drawNebula(cx, cy, color, sc) {
+    const r = 90 * sc;
+    const gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    gradient.addColorStop(0,   hexToRgba(color, 0.12));
+    gradient.addColorStop(0.5, hexToRgba(color, 0.05));
+    gradient.addColorStop(1,   hexToRgba(color, 0));
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = gradient;
+    ctx.fill();
+  }
+
+  function drawClusterLabel(star) {
+    const { sx, sy } = sw(star.clusterX, star.clusterY);
+    /* Float label above cluster center */
+    const labelY = sy - 90 * scale;
+    ctx.save();
+    ctx.font = `600 ${Math.max(10, 13 * scale)}px 'Inter', sans-serif`;
+    ctx.fillStyle = star.color;
+    ctx.globalAlpha = 0.85;
+    ctx.textAlign = 'center';
+    ctx.fillText(star.clusterLabel, sx, labelY);
+    ctx.restore();
+  }
+
+  function drawAuthorBeams() {
+    /* Build author→stars map */
+    const authorMap = {};
+    stars.forEach(s => {
+      const a = s.book.author || '';
+      if (!authorMap[a]) authorMap[a] = [];
+      authorMap[a].push(s);
+    });
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+    ctx.lineWidth   = 0.4;
+    Object.values(authorMap).forEach(group => {
+      if (group.length < 2) return;
+      for (let i = 1; i < group.length; i++) {
+        const a = group[0], b = group[i];
+        ctx.beginPath();
+        ctx.moveTo(wx(a.x), wy(a.y));
+        ctx.lineTo(wx(b.x), wy(b.y));
+        ctx.stroke();
+      }
+    });
+    ctx.restore();
+  }
+
+  function drawStar(s) {
+    const { sx, sy } = sw(s.x, s.y);
+
+    /* Skip if outside canvas (with margin) */
+    if (sx < -20 || sx > canvas.width + 20 || sy < -20 || sy > canvas.height + 20) return;
+
+    /* Filter dim-out: if searching and not matching, draw dim */
+    const matched = isMatched(s);
+    const dim = searchQuery && !matched;
+
+    const pulse = 1 + Math.sin(pulsePhase + s.pulseOffset) * 0.15;
+    const r     = s.radius * scale * (s === hoveredStar ? 1.5 : 1) * (dim ? 0.5 : pulse);
+    const alpha = dim ? 0.15 : 1;
+
+    /* Glow */
+    const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 3);
+    glow.addColorStop(0, hexToRgba(s.color, 0.45 * alpha));
+    glow.addColorStop(1, hexToRgba(s.color, 0));
+    ctx.beginPath();
+    ctx.arc(sx, sy, r * 3, 0, Math.PI * 2);
+    ctx.fillStyle = glow;
+    ctx.fill();
+
+    /* Core */
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.fillStyle = dim ? hexToRgba(s.color, 0.2) : s.color;
+    ctx.fill();
+
+    /* Bright centre */
+    ctx.beginPath();
+    ctx.arc(sx, sy, r * 0.35, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255,255,255,${0.7 * alpha})`;
+    ctx.fill();
+  }
+
+  function isMatched(s) {
+    if (!searchQuery) return true;
+    const q = searchQuery.toLowerCase();
+    return (s.book.title  || '').toLowerCase().includes(q) ||
+           (s.book.author || '').toLowerCase().includes(q) ||
+           (s.book.category || '').toLowerCase().includes(q);
+  }
+
+  /* ── Hex → rgba helper ── */
+  function hexToRgba(hex, alpha) {
+    const r = parseInt(hex.slice(1,3), 16);
+    const g = parseInt(hex.slice(3,5), 16);
+    const b = parseInt(hex.slice(5,7), 16);
+    return `rgba(${r},${g},${b},${alpha})`;
+  }
+
+  /* ── Hit testing ── */
+  function hitTest(mx, my) {
+    /* Convert mouse to world coords */
+    const wx = (mx - offsetX) / scale;
+    const wy = (my - offsetY) / scale;
+    let closest = null, minD = 14;
+    stars.forEach(s => {
+      const d = Math.hypot(s.x - wx, s.y - wy);
+      if (d < minD) { minD = d; closest = s; }
+    });
+    return closest;
+  }
+
+  /* ── Animation loop ── */
+  let animFrame;
+  function animate() {
+    pulsePhase += 0.018;
+    draw();
+    animFrame = requestAnimationFrame(animate);
+  }
+
+  /* ── Mouse / Touch Events ── */
+  canvas.addEventListener('mousedown', e => {
+    isDragging  = true;
+    dragStartX  = e.clientX - offsetX;
+    dragStartY  = e.clientY - offsetY;
+    canvas.style.cursor = 'grabbing';
+  });
+
+  canvas.addEventListener('mousemove', e => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+
+    if (isDragging) {
+      offsetX = e.clientX - dragStartX;
+      offsetY = e.clientY - dragStartY;
+      tooltip.style.display = 'none';
+      return;
+    }
+
+    /* Hit test */
+    const hit = hitTest(mx, my);
+    hoveredStar = hit;
+
+    if (hit) {
+      canvas.style.cursor = 'pointer';
+      showTooltip(hit, e.clientX, e.clientY);
+    } else {
+      canvas.style.cursor = 'grab';
+      tooltip.style.display = 'none';
+    }
+  });
+
+  canvas.addEventListener('mouseup', () => {
+    isDragging = false;
+    canvas.style.cursor = 'grab';
+  });
+
+  canvas.addEventListener('click', e => {
+    const rect = canvas.getBoundingClientRect();
+    const hit  = hitTest(e.clientX - rect.left, e.clientY - rect.top);
+    if (hit) openPanel(hit);
+  });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const rect  = canvas.getBoundingClientRect();
+    const mx    = e.clientX - rect.left;
+    const my    = e.clientY - rect.top;
+    const delta = e.deltaY < 0 ? 1.12 : 0.89;
+    zoom(delta, mx, my);
+  }, { passive: false });
+
+  function zoom(factor, pivotX, pivotY) {
+    const newScale = Math.min(4, Math.max(0.25, scale * factor));
+    offsetX = pivotX - (pivotX - offsetX) * (newScale / scale);
+    offsetY = pivotY - (pivotY - offsetY) * (newScale / scale);
+    scale = newScale;
+  }
+
+  document.getElementById('galaxyZoomIn').addEventListener('click', () => {
+    zoom(1.2, canvas.width / 2, canvas.height / 2);
+  });
+  document.getElementById('galaxyZoomOut').addEventListener('click', () => {
+    zoom(0.8, canvas.width / 2, canvas.height / 2);
+  });
+  document.getElementById('galaxyResetBtn').addEventListener('click', () => {
+    scale = 1; offsetX = 0; offsetY = 0;
+  });
+
+  /* ── Tooltip ── */
+  function showTooltip(s, cx, cy) {
+    document.getElementById('ttTitle').textContent  = s.book.title || '—';
+    document.getElementById('ttAuthor').textContent = 'by ' + (s.book.author || 'Unknown');
+    document.getElementById('ttGenre').textContent  = s.book.category || 'Uncategorized';
+    document.getElementById('ttGenre').style.color  = s.color;
+
+    const statusEl = document.getElementById('ttStatus');
+    const st = s.book.availability_status;
+    statusEl.className = 'tt-status ' + st;
+    statusEl.textContent = st === 'available' ? '● Available' :
+                           st === 'low'       ? '● 1 Copy Left' : '● Borrowed';
+
+    tooltip.style.display = 'block';
+    /* Position near cursor but keep on screen */
+    const tw = tooltip.offsetWidth || 200;
+    const th = tooltip.offsetHeight || 80;
+    let tx = cx + 14, ty = cy - 10;
+    if (tx + tw > window.innerWidth - 10) tx = cx - tw - 14;
+    if (ty + th > window.innerHeight - 10) ty = cy - th - 10;
+    tooltip.style.left = tx + 'px';
+    tooltip.style.top  = ty + 'px';
+  }
+
+  /* ── Info Panel ── */
+  function openPanel(s) {
+    document.getElementById('panelTitle').textContent  = s.book.title || '—';
+    document.getElementById('panelAuthor').textContent = 'by ' + (s.book.author || 'Unknown');
+    document.getElementById('panelCover').src = s.book.cover_url || '';
+    document.getElementById('panelCopies').textContent =
+      `${s.book.copies_available ?? '?'} copies available`;
+
+    /* Badges */
+    const badges = document.getElementById('panelBadges');
+    badges.innerHTML = '';
+    if (s.book.category) {
+      const gb = document.createElement('span');
+      gb.className = 'panel-badge';
+      gb.style.cssText = `background:${hexToRgba(s.color,0.2)};color:${s.color};border:0.5px solid ${hexToRgba(s.color,0.35)};`;
+      gb.textContent = s.book.category;
+      badges.appendChild(gb);
+    }
+    const st = s.book.availability_status;
+    const sb = document.createElement('span');
+    sb.className = 'panel-badge';
+    if (st === 'available')   sb.style.cssText = 'background:rgba(77,201,138,0.2);color:#4DC98A;border:0.5px solid rgba(77,201,138,0.35);';
+    else if (st === 'low')    sb.style.cssText = 'background:rgba(232,160,74,0.2);color:#E8A04A;border:0.5px solid rgba(232,160,74,0.35);';
+    else                      sb.style.cssText = 'background:rgba(229,77,77,0.2);color:#e54d4d;border:0.5px solid rgba(229,77,77,0.35);';
+    sb.textContent = st === 'available' ? 'Available' : st === 'low' ? 'Low Stock' : 'Borrowed';
+    badges.appendChild(sb);
+
+    /* View link */
+    document.getElementById('panelViewBtn').href = '/books/detail/' + s.book.id;
+
+    panel.classList.add('open');
+    tooltip.style.display = 'none';
+  }
+
+  document.getElementById('galaxyPanelClose').addEventListener('click', () => {
+    panel.classList.remove('open');
+  });
+
+  /* ── Search ── */
+  let searchTimer;
+  document.getElementById('galaxySearch').addEventListener('input', function() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { searchQuery = this.value.trim(); }, 200);
+  });
+
+  /* ── Touch drag support ── */
+  let lastTouchX, lastTouchY;
+  canvas.addEventListener('touchstart', e => {
+    lastTouchX = e.touches[0].clientX;
+    lastTouchY = e.touches[0].clientY;
+  });
+  canvas.addEventListener('touchmove', e => {
+    e.preventDefault();
+    const dx = e.touches[0].clientX - lastTouchX;
+    const dy = e.touches[0].clientY - lastTouchY;
+    offsetX += dx; offsetY += dy;
+    lastTouchX = e.touches[0].clientX;
+    lastTouchY = e.touches[0].clientY;
+  }, { passive: false });
+
+  /* ── Init ── */
+  window.addEventListener('resize', resize);
+  resize();
+  animate();
+
+})();
+</script>
+{% endblock %}

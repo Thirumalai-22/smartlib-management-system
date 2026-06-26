@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}Edit Member{% endblock %}
+{% block page_title %}Edit Member{% endblock %}
+
+{% block content %}
+<div class="card max-w-800 mx-auto">
+  <div class="card-header bg-white pb-0 border-0 pt-4 px-4">
+    <h5 class="text-primary fw-bold m-0"><i class="fa-solid fa-pen me-2"></i>Edit {{ book.title if book else member.full_name }}</h5>
+  </div>
+  <div class="card-body p-4">
+    <form method="POST" action="{{ url_for('members.edit_member', member_id=member.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <label class="form-label">Full Name</label>
+          <input type="text" name="full_name" class="form-control" value="{{ member.full_name }}" required>
+        </div>
+        {% if current_user.is_admin or current_user.is_librarian %}
+        <div class="col-md-6">
+          <label class="form-label">Email Address</label>
+          <input type="email" name="email" class="form-control" value="{{ member.email }}" required>
+        </div>
+        {% endif %}
+        <div class="col-md-6">
+          <label class="form-label">Phone Number</label>
+          <input type="text" name="phone" class="form-control" value="{{ member.phone or '' }}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">New Password (leave blank to keep current)</label>
+          <input type="password" name="new_password" class="form-control">
+        </div>
+        <div class="col-12">
+          <label class="form-label">Residential Address</label>
+          <textarea name="address" class="form-control" rows="2">{{ member.address or '' }}</textarea>
+        </div>
+      </div>
+      
+      <h6 class="text-primary fw-bold mb-3"><i class="fa-solid fa-sliders me-2"></i>Preferences & Settings</h6>
+      <div class="row g-3 mb-4">
+        {% if current_user.is_admin %}
+        <div class="col-md-4">
+          <label class="form-label">Account Role</label>
+          <select name="role_id" class="form-select">
+            {% for role in roles %}
+            <option value="{{ role.id }}" {% if member.role_id == role.id %}selected{% endif %}>{{ role.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Account Status</label>
+          <select name="status" class="form-select">
+            <option value="active" {% if member.status == 'active' %}selected{% endif %}>Active</option>
+            <option value="suspended" {% if member.status == 'suspended' %}selected{% endif %}>Suspended</option>
+          </select>
+        </div>
+        {% endif %}
+        <div class="col-md-4">
+          <label class="form-label">Preferred Language</label>
+          <select name="preferred_language_id" class="form-select">
+            <option value="">Any</option>
+            {% for lang in languages %}
+            <option value="{{ lang.id }}" {% if member.preferred_language_id == lang.id %}selected{% endif %}>{{ lang.name_english }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Yearly Reading Goal</label>
+          <input type="number" name="reading_goal_target" class="form-control" value="{{ member.reading_goal_target }}">
+        </div>
+      </div>
+      
+      <div class="d-flex justify-content-end gap-2 mt-4">
+        <a href="{{ url_for('members.member_profile', member_id=member.id) }}" class="btn btn-light">Cancel</a>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save me-1"></i> Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

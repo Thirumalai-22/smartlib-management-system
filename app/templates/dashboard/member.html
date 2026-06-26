@@ -1,0 +1,285 @@
+{% extends 'base.html' %}
+{% block title %}My Dashboard{% endblock %}
+{% block page_title %}My Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+  .dash-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    height: 100%;
+    transition: transform 0.2s;
+  }
+  .dash-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(27,43,75,0.06);
+  }
+  .dash-card h6 {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dash-stat {
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .dash-meta {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  
+  .goal-progress {
+    height: 10px;
+    background: rgba(212, 168, 83, 0.2);
+    border-radius: 5px;
+    overflow: hidden;
+    margin: 16px 0;
+  }
+  .goal-progress .fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 5px;
+    transition: width 1s ease-out;
+  }
+  
+  .book-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 16px;
+  }
+  .book-card {
+    text-align: center;
+    text-decoration: none;
+    color: inherit;
+  }
+  .book-card img {
+    width: 100%;
+    aspect-ratio: 2/3;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    transition: transform 0.2s;
+  }
+  .book-card:hover img {
+    transform: scale(1.05);
+  }
+  .book-card .title {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .book-card .author {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  
+  .list-group-item {
+    border-color: var(--border);
+    padding: 16px 0;
+    background: transparent;
+  }
+  .list-group-item:first-child { padding-top: 0; }
+  .list-group-item:last-child { border-bottom: 0; padding-bottom: 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+  <!-- Status Overview -->
+  <div class="col-md-3">
+    <div class="dash-card">
+      <h6><i class="fa-solid fa-book-open text-accent"></i> Active Loans</h6>
+      <div class="dash-stat">{{ active_loans|length }}</div>
+      <div class="dash-meta">Books currently borrowed</div>
+      {% if active_loans %}
+      <a href="{{ url_for('members.member_profile', member_id=current_user.id) }}" class="btn btn-sm btn-outline-primary mt-3 w-100">View Books</a>
+      {% endif %}
+    </div>
+  </div>
+  
+  <div class="col-md-3">
+    <div class="dash-card">
+      <h6><i class="fa-solid fa-clock-rotate-left text-warning"></i> Overdue</h6>
+      <div class="dash-stat {% if overdue_loans %}text-danger{% endif %}">{{ overdue_loans|length }}</div>
+      <div class="dash-meta">Books past due date</div>
+    </div>
+  </div>
+  
+  <div class="col-md-3">
+    <div class="dash-card">
+      <h6><i class="fa-solid fa-bookmark text-info"></i> Reservations</h6>
+      <div class="dash-stat">{{ reservations|length }}</div>
+      <div class="dash-meta">Books waiting for pickup</div>
+    </div>
+  </div>
+  
+  <div class="col-md-3">
+    <div class="dash-card">
+      <h6><i class="fa-solid fa-file-invoice-dollar text-danger"></i> Fines</h6>
+      <div class="dash-stat {% if total_fine > 0 %}text-danger{% endif %}">₹{{ "%.2f"|format(total_fine) }}</div>
+      <div class="dash-meta">Outstanding balance</div>
+      {% if total_fine > 0 %}
+      <a href="#" class="btn btn-sm btn-danger mt-3 w-100">Pay Now</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- NEW: Feature Showcase Section — Galaxy, Shelf, Ambience -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <a href="{{ url_for('books.galaxy') }}" class="dash-card d-flex gap-3 align-items-start" style="text-decoration:none;background:rgba(91,141,239,0.07);border-color:rgba(91,141,239,0.2);">
+      <div style="width:38px;height:38px;border-radius:9px;background:rgba(91,141,239,0.15);color:#5B8DEF;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">
+        <i class="fa-solid fa-star"></i>
+      </div>
+      <div>
+        <div style="font-family:'Playfair Display',serif;font-weight:600;font-size:14px;color:var(--text-primary);margin-bottom:4px;">✦ Galaxy Map</div>
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.5;">Explore the book catalog as an interactive star map</div>
+        <span style="font-size:11px;font-weight:600;color:#5B8DEF;margin-top:6px;display:inline-block;">Open Galaxy →</span>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a href="{{ url_for('books.list_books', view='shelf') }}" class="dash-card d-flex gap-3 align-items-start" style="text-decoration:none;background:rgba(239,138,91,0.07);border-color:rgba(239,138,91,0.2);">
+      <div style="width:38px;height:38px;border-radius:9px;background:rgba(239,138,91,0.15);color:#EF8A5B;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">
+        <i class="fa-solid fa-book-bookmark"></i>
+      </div>
+      <div>
+        <div style="font-family:'Playfair Display',serif;font-weight:600;font-size:14px;color:var(--text-primary);margin-bottom:4px;">3D Bookshelf</div>
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.5;">Browse books as 3D spines on wooden shelves</div>
+        <span style="font-size:11px;font-weight:600;color:#EF8A5B;margin-top:6px;display:inline-block;">Open Shelf →</span>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a href="{{ url_for('books.list_books') }}" class="dash-card d-flex gap-3 align-items-start" style="text-decoration:none;background:rgba(181,110,224,0.07);border-color:rgba(181,110,224,0.2);">
+      <div style="width:38px;height:38px;border-radius:9px;background:rgba(181,110,224,0.15);color:#B56EE0;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">
+        <i class="fa-solid fa-wand-magic-sparkles"></i>
+      </div>
+      <div>
+        <div style="font-family:'Playfair Display',serif;font-weight:600;font-size:14px;color:var(--text-primary);margin-bottom:4px;">Ambient Ambience</div>
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.5;">Book pages come alive with genre-matched backgrounds</div>
+        <span style="font-size:11px;font-weight:600;color:#B56EE0;margin-top:6px;display:inline-block;">Explore Books →</span>
+      </div>
+    </a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Reading Goal & Active Loans -->
+  <div class="col-lg-4">
+    <div class="dash-card mb-4">
+      <h6><i class="fa-solid fa-bullseye text-accent"></i> {{ reading_goal.year if reading_goal else 'This Year\'s' }} Reading Goal</h6>
+      {% if reading_goal %}
+        {% set progress = (reading_goal.books_completed / reading_goal.target_books * 100)|round|int if reading_goal.target_books > 0 else 0 %}
+        <div class="d-flex justify-content-between align-items-end">
+          <span style="font-size:24px;font-weight:700;">{{ reading_goal.books_completed }} <span style="font-size:14px;color:var(--text-muted);font-weight:400;">/ {{ reading_goal.target_books }} books <a href="#" onclick="setGoal(event)" style="margin-left:5px;color:var(--text-muted);"><i class="fa-solid fa-pen"></i></a></span></span>
+          <span style="font-size:14px;font-weight:600;color:var(--accent);">{{ progress }}%</span>
+        </div>
+        <div class="goal-progress">
+          <div class="fill" style="width: {{ [progress, 100]|min }}%;"></div>
+        </div>
+        <p class="dash-meta m-0">{% if progress >= 100 %}Amazing job! You hit your target.{% else %}Keep reading! You're doing great.{% endif %}</p>
+      {% else %}
+        <p class="dash-meta">You haven't set a reading goal for this year.</p>
+        <a href="#" class="btn btn-sm btn-outline-primary" onclick="setGoal(event)">Set Goal</a>
+      {% endif %}
+    </div>
+    
+    <div class="dash-card">
+      <h6><i class="fa-solid fa-book-reader text-primary"></i> Currently Reading</h6>
+      {% if active_loans %}
+        <ul class="list-group list-group-flush">
+          {% for loan in active_loans[:3] %}
+          <li class="list-group-item d-flex gap-3 align-items-center">
+            <img src="{{ loan.book.cover_url }}" alt="Cover" style="width:40px;height:60px;object-fit:cover;border-radius:4px;box-shadow:0 2px 4px rgba(0,0,0,0.1);"
+                 onerror="this.onerror=null;this.src='/static/img/book-placeholder.png'">
+            <div style="flex:1;min-width:0;">
+              <h6 class="mb-1" style="font-size:14px;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ loan.book.title }}</h6>
+              <div style="font-size:12px;color:var(--text-muted);">Due: <span class="{% if loan.status == 'overdue' %}text-danger fw-bold{% endif %}">{{ loan.due_date.strftime('%d %b %Y') }}</span></div>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% if active_loans|length > 3 %}
+        <div class="text-center mt-3">
+          <a href="{{ url_for('members.member_profile', member_id=current_user.id) }}" class="dash-meta text-decoration-none">View all active loans</a>
+        </div>
+        {% endif %}
+      {% else %}
+        <div class="text-center py-4 opacity-50">
+          <i class="fa-solid fa-book-open fa-2x mb-2"></i>
+          <p class="mb-0" style="font-size:14px;">No active loans.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+  
+  <!-- Recommended Books -->
+  <div class="col-lg-8">
+    <div class="dash-card">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h6 class="m-0"><i class="fa-solid fa-star text-accent"></i> Recommended for You</h6>
+        <a href="{{ url_for('books.list_books') }}" class="btn btn-sm btn-outline-secondary">Browse Catalog</a>
+      </div>
+      
+      {% if recommended_books %}
+      <div class="book-grid">
+        {% for book in recommended_books %}
+        <a href="{{ url_for('books.list_books') }}" class="book-card">
+          <img src="{{ book.cover_url }}" alt="{{ book.title }}">
+          <div class="title">{{ book.title }}</div>
+          <div class="author">{{ book.author.name if book.author else 'Unknown Author' }}</div>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="text-center py-5 opacity-50">
+        <i class="fa-solid fa-book fa-3x mb-3"></i>
+        <p>No recommendations available right now.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function setGoal(e) {
+  e.preventDefault();
+  let target = prompt("How many books would you like to read this year?", "12");
+  if (target && !isNaN(target)) {
+    $.ajax({
+      url: '/api/goals/update',
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': '{{ csrf_token() }}'
+      },
+      contentType: 'application/json',
+      data: JSON.stringify({target_books: parseInt(target)}),
+      success: function() {
+        location.reload();
+      },
+      error: function() {
+        alert("Failed to update goal. Please try again.");
+      }
+    });
+  }
+}
+</script>
+{% endblock %}

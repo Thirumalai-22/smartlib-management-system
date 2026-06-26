@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}Add Book{% endblock %}
+{% block page_title %}Add New Book{% endblock %}
+
+{% block content %}
+<div class="card max-w-800 mx-auto">
+  <div class="card-header bg-white pb-0 border-0 pt-4 px-4">
+    <h5 class="text-primary fw-bold m-0"><i class="fa-solid fa-book-medical me-2"></i>Book Details</h5>
+  </div>
+  <div class="card-body p-4">
+    <form method="POST" action="{{ url_for('books.add_book') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      
+      <div class="row g-3 mb-4">
+        <div class="col-md-8">
+          <label class="form-label">Book Title <span class="text-danger">*</span></label>
+          <input type="text" name="title" class="form-control" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">ISBN</label>
+          <input type="text" name="isbn" class="form-control" placeholder="10 or 13 digit">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Author Name <span class="text-danger">*</span></label>
+          <input type="text" name="author_name" class="form-control" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Publisher</label>
+          <input type="text" name="publisher" class="form-control">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Category</label>
+          <select name="category_id" class="form-select">
+            <option value="">Select Category...</option>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}">{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Language</label>
+          <select name="language_id" class="form-select">
+            <option value="">Select Language...</option>
+            {% for lang in languages %}
+            <option value="{{ lang.id }}">{{ lang.name_english }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Total Copies</label>
+          <input type="number" name="copies_total" class="form-control" value="1" min="1" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Publication Year</label>
+          <input type="number" name="publication_year" class="form-control" placeholder="YYYY">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Pages</label>
+          <input type="number" name="pages" class="form-control">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Edition</label>
+          <input type="text" name="edition" class="form-control">
+        </div>
+        <div class="col-12">
+          <label class="form-label">Cover Image URL</label>
+          <input type="url" name="cover_image_url" class="form-control" placeholder="https://example.com/image.jpg">
+        </div>
+        <div class="col-12">
+          <label class="form-label">Synopsis</label>
+          <textarea name="description" class="form-control" rows="4"></textarea>
+        </div>
+      </div>
+      
+      <div class="d-flex justify-content-end gap-2 mt-4">
+        <a href="{{ url_for('books.list_books') }}" class="btn btn-light">Cancel</a>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save me-1"></i> Add Book to Catalog</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

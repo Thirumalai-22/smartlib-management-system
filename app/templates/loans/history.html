@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Loan History{% endblock %}
+{% block page_title %}Loan History{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header bg-white pt-4 px-4 border-0">
+    <h5 class="text-primary fw-bold m-0"><i class="fa-solid fa-clock-rotate-left me-2"></i>Previously Borrowed Books</h5>
+  </div>
+  <div class="card-body p-0 mt-3">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle m-0">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-4">Book</th>
+            {% if not current_user.is_member %}
+            <th>Member</th>
+            {% endif %}
+            <th>Issued On</th>
+            <th>Returned On</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for loan in loans.items %}
+          <tr>
+            <td class="ps-4">
+              <div class="d-flex align-items-center gap-3">
+                <img src="{{ loan.book.cover_url }}" alt="Cover" style="width:30px;height:45px;object-fit:cover;border-radius:4px;"
+                     onerror="this.onerror=null;this.src='/static/img/book-placeholder.png'">
+                <div>
+                  <div class="fw-bold text-primary" style="font-size:14px;">{{ loan.book.title }}</div>
+                  <div class="text-muted" style="font-size:12px;">{{ loan.book.author.name if loan.book.author else 'Unknown' }}</div>
+                </div>
+              </div>
+            </td>
+            {% if not current_user.is_member %}
+            <td>
+              <div class="fw-semibold" style="font-size:14px;">{{ loan.member.full_name }}</div>
+              <div class="text-muted" style="font-size:12px;">{{ loan.member.member_code }}</div>
+            </td>
+            {% endif %}
+            <td style="font-size:14px;">{{ loan.issue_date.strftime('%d %b %Y') }}</td>
+            <td style="font-size:14px;">{{ loan.return_date.strftime('%d %b %Y') if loan.return_date else '-' }}</td>
+            <td>
+              <span class="badge bg-secondary-subtle text-secondary"><i class="fa-solid fa-check me-1"></i>Returned</span>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="{% if current_user.is_member %}4{% else %}5{% endif %}" class="text-center py-5">
+              <i class="fa-solid fa-book-open fa-3x text-muted opacity-50 mb-3"></i>
+              <h6 class="text-muted">No past loans found.</h6>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  
+  {% if loans.pages > 1 %}
+  <div class="card-footer bg-white d-flex justify-content-center">
+    <ul class="pagination pagination-sm m-0">
+      <li class="page-item {% if not loans.has_prev %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('loans.loan_history', page=loans.prev_num) if loans.has_prev else '#' }}">Previous</a>
+      </li>
+      {% for p in loans.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+        {% if p %}
+          <li class="page-item {% if p == loans.page %}active{% endif %}">
+            <a class="page-link" href="{{ url_for('loans.loan_history', page=p) }}">{{ p }}</a>
+          </li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">...</span></li>
+        {% endif %}
+      {% endfor %}
+      <li class="page-item {% if not loans.has_next %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('loans.loan_history', page=loans.next_num) if loans.has_next else '#' }}">Next</a>
+      </li>
+    </ul>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

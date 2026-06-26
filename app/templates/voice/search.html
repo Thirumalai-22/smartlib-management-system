@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}Voice Search{% endblock %}
+{% block page_title %}Voice Book Search{% endblock %}
+
+{% block content %}
+<div style="max-width:700px;margin:0 auto;text-align:center;padding:20px 0;">
+  <h2 style="font-family:'Playfair Display',serif;font-size:30px;color:var(--accent);margin-bottom:8px;">
+    <i class="fa-solid fa-microphone-lines text-accent"></i> Voice Book Search
+  </h2>
+  <p style="color:var(--text-muted);margin-bottom:32px;">Speak in Tamil, English or Hindi — we'll find the books</p>
+
+  <!-- Language selector -->
+  <div class="lang-pills justify-content-center mb-4">
+    <button class="lang-pill active" data-lang="ta-IN" id="langTa" onclick="setLang('ta-IN',this)">தமிழ் (Tamil)</button>
+    <button class="lang-pill" data-lang="en-IN" id="langEn" onclick="setLang('en-IN',this)">English</button>
+    <button class="lang-pill" data-lang="hi-IN" id="langHi" onclick="setLang('hi-IN',this)">हिंदी (Hindi)</button>
+  </div>
+
+  <!-- Mic Button -->
+  <div style="margin:32px auto;">
+    <button class="mic-btn" id="micBtn" onclick="toggleListening()" title="Click to start listening" style="margin:0 auto;">
+      <i class="fa-solid fa-microphone" id="micIcon"></i>
+    </button>
+    <p id="micStatus" style="margin-top:16px;font-size:14px;color:var(--text-muted);">Click to start listening…</p>
+    
+    <button class="btn btn-outline-primary mt-3" onclick="sendVoiceSearch('all')">
+      <i class="fa-solid fa-list"></i> Search All Books
+    </button>
+  </div>
+
+  <!-- Waveform -->
+  <div class="waveform justify-content-center" id="waveform" style="display:none;justify-content:center;">
+    <div class="wave-bar" style="height:8px;"></div>
+    <div class="wave-bar" style="height:8px;"></div>
+    <div class="wave-bar" style="height:8px;"></div>
+    <div class="wave-bar" style="height:8px;"></div>
+    <div class="wave-bar" style="height:8px;"></div>
+    <div class="wave-bar" style="height:8px;"></div>
+    <div class="wave-bar" style="height:8px;"></div>
+    <div class="wave-bar" style="height:8px;"></div>
+    <div class="wave-bar" style="height:8px;"></div>
+  </div>
+
+  <!-- Transcript -->
+  <div id="transcriptBox" style="display:none;background:var(--card-bg);border:1px solid var(--border);border-radius:12px;padding:20px;margin:24px 0;text-align:left;">
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:6px;">You said:</p>
+    <p id="transcriptText" style="font-size:18px;color:var(--text-primary);font-weight:500;"></p>
+    <div id="translatedBox" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:4px;">Searching for:</p>
+      <p id="translatedText" style="font-size:16px;color:var(--success);"></p>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="voiceResults" style="display:none;">
+    <h5 style="font-family:'Playfair Display',serif;color:var(--text-primary);text-align:left;margin-bottom:16px;">
+      Results <span id="resultCount" class="badge-pill badge-primary"></span>
+    </h5>
+    <div class="book-grid" id="voiceBooksGrid"></div>
+  </div>
+
+  <!-- Manual Search Fallback -->
+  <div style="margin-top:32px;">
+    <p style="font-size:13px;color:var(--text-muted);">Prefer typing? <a href="{{ url_for('books.list_books') }}" style="color:var(--accent);font-weight:500;">Go to Book Catalog</a></p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/voice_search.js', v=2) }}"></script>
+{% endblock %}

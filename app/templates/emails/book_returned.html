@@ -1,0 +1,13 @@
+{% extends "emails/base_email.html" %}
+{% block content %}
+<h2 style="color: #2196f3;">Book Returned</h2>
+<p>Dear <strong>{{ member.full_name }}</strong>,</p>
+<p>This is a confirmation that you have successfully returned the following book.</p>
+
+<div class="details-box">
+    <p style="margin: 0 0 10px;"><strong>Book Title:</strong> {{ loan.book.title }}</p>
+    <p style="margin: 0;"><strong>Return Date:</strong> {{ loan.return_date.strftime('%d-%b-%Y') if loan.return_date else 'Today' }}</p>
+</div>
+
+<p>Thank you for returning the book. We hope you enjoyed reading it!</p>
+{% endblock %}

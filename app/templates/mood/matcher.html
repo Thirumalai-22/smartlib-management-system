@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Mood Matcher{% endblock %}
+{% block page_title %}Mood Matcher{% endblock %}
+
+{% block extra_css %}
+<style>
+.mood-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;max-width:900px;margin:0 auto;}
+@media(max-width:768px){.mood-grid{grid-template-columns:repeat(2,1fr);}}
+.mood-page{text-align:center;padding:20px 0 40px;}
+.mood-page h2{font-family:'Playfair Display',serif;font-size:32px;color:var(--primary);margin-bottom:8px;}
+.mood-page p{color:var(--text-muted);font-size:16px;margin-bottom:40px;}
+.mood-card{border-radius:20px;padding:30px 20px;text-align:center;cursor:pointer;
+  transition:all .25s;border:2px solid transparent;position:relative;overflow:hidden;}
+.mood-card:hover{transform:translateY(-6px) scale(1.03);box-shadow:0 12px 40px rgba(0,0,0,.15);}
+.mood-emoji{font-size:52px;display:block;margin-bottom:12px;}
+.mood-name{font-family:'Playfair Display',serif;font-size:18px;font-weight:700;margin-bottom:4px;}
+.mood-desc{font-size:12px;opacity:.7;}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mood-page">
+  <h2>How are you feeling today?</h2>
+  <p>Choose your mood and we'll find the perfect books for you</p>
+
+  <div class="mood-grid">
+    {% set mood_styles = [
+      {'bg':'#FFF0EB','color':'#8B3A2A','border':'#F5C4B4'},
+      {'bg':'#EBF5FF','color':'#1A4D8A','border':'#B4D4F5'},
+      {'bg':'#FFF0F5','color':'#8A1A4D','border':'#F5B4D0'},
+      {'bg':'#F0FBF5','color':'#1A6A3A','border':'#B4EBC8'},
+      {'bg':'#FFFBEB','color':'#7A5E1A','border':'#F5E2B4'},
+      {'bg':'#F5F0FF','color':'#5A1A8A','border':'#D4B4F5'},
+      {'bg':'#F0F5FF','color':'#1A3A8A','border':'#B4C8F5'}
+    ] %}
+    {% for mood in moods %}
+    {% set style = mood_styles[loop.index0 % mood_styles|length] %}
+    <a href="{{ url_for('mood.mood_results', mood_id=mood.id) }}" style="text-decoration:none;">
+      <div class="mood-card" style="background:{{ style.bg }};border-color:{{ style.border }};">
+        <span class="mood-emoji">{{ mood.emoji_code }}</span>
+        <div class="mood-name" style="color:{{ style.color }};">{{ mood.name }}</div>
+        <div class="mood-desc" style="color:{{ style.color }};">{{ mood.tagline or mood.description }}</div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
